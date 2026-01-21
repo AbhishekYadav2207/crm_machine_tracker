@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card" style="max-width: 600px; margin: 0 auto;">
+        <div class="card-header">
+            <h2>{{ action }} Machine</h2>
+        </div>
+        <div class="card-body">
+            <form method="POST">
+                {% if action == 'Add' %}
+                    <div class="form-group">
+                        <label for="machine_code" class="form-label">Machine Code (Unique ID)</label>
+                        <input type="text" name="machine_code" id="machine_code" class="form-control" required placeholder="e.g. HR-05-CRM-001">
+                    </div>
+                {% else %}
+                    <div class="form-group">
+                        <label class="form-label">Machine Code</label>
+                        <input type="text" value="{{ machine.machine_code }}" class="form-control" disabled style="background-color: var(--bg-color);">
+                    </div>
+                {% endif %}
+
+                <div class="form-group">
+                    <label for="machine_name" class="form-label">Machine Name</label>
+                    <input type="text" name="machine_name" id="machine_name" class="form-control" required value="{{ machine.machine_name if machine }}" placeholder="e.g. Happy Seeder">
+                </div>
+
+                <div class="form-group">
+                    <label for="machine_type" class="form-label">Machine Type</label>
+                    <select name="machine_type" id="machine_type" class="form-control" required>
+                        <option value="">Select Type</option>
+                        <option value="Happy Seeder" {% if machine and machine.machine_type == 'Happy Seeder' %}selected{% endif %}>Happy Seeder</option>
+                        <option value="Super Seeder" {% if machine and machine.machine_type == 'Super Seeder' %}selected{% endif %}>Super Seeder</option>
+                        <option value="Zero Till Drill" {% if machine and machine.machine_type == 'Zero Till Drill' %}selected{% endif %}>Zero Till Drill</option>
+                        <option value="Rotavator" {% if machine and machine.machine_type == 'Rotavator' %}selected{% endif %}>Rotavator</option>
+                        <option value="Mulcher" {% if machine and machine.machine_type == 'Mulcher' %}selected{% endif %}>Mulcher</option>
+                        <option value="Baler" {% if machine and machine.machine_type == 'Baler' %}selected{% endif %}>Baler</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="purchase_year" class="form-label">Purchase Year</label>
+                    <input type="number" name="purchase_year" id="purchase_year" class="form-control" required value="{{ machine.purchase_year if machine }}" min="2010" max="2026">
+                </div>
+
+                <div class="mt-4" style="display: flex; gap: 1rem;">
+                    <button type="submit" class="btn btn-primary">{{ action }} Machine</button>
+                    <a href="{{ url_for('chc.dashboard') }}" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

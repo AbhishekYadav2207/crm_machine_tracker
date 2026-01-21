@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h2 class="mb-3">Regional Analytics</h2>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+              <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Dashboard</a></li>
+              <li class="breadcrumb-item active" aria-current="page">Regional Analysis</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <i class="fas fa-map-marked-alt"></i> State-wise Usage (Hours)
+            </div>
+            <div class="card-body">
+                <canvas id="stateChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow">
+            <div class="card-header bg-info text-white">
+                <i class="fas fa-list"></i> Summary
+            </div>
+            <div class="card-body">
+                <ul class="list-group">
+                    {% for state in state_stats %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        {{ state.state }}
+                        <span class="badge bg-primary rounded-pill">{{ state.total_hours|round(1) }} hrs</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card shadow">
+            <div class="card-header bg-dark text-white">
+                <i class="fas fa-city"></i> Top Performing Districts
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped">
+                        <thead>
+                            <tr>
+                                <th>District</th>
+                                <th>State</th>
+                                <th>Total Machines</th>
+                                <th>Total Usage (Hrs)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for dist in district_stats %}
+                            <tr>
+                                <td><strong>{{ dist.district }}</strong></td>
+                                <td>{{ dist.state }}</td>
+                                <td>{{ dist.machine_count }}</td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar bg-success" role="progressbar" style="width: {{ (dist.district_hours / 1000) * 100 }}%">
+                                            {{ dist.district_hours|round(1) }}
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const stateLabels = JSON.parse('{{ state_labels | safe }}');
+    const stateHours = JSON.parse('{{ state_hours | safe }}');
+
+    const ctxState = document.getElementById('stateChart').getContext('2d');
+    new Chart(ctxState, {
+        type: 'bar',
+        data: {
+            labels: stateLabels,
+            datasets: [{
+                label: 'Total Usage Hours',
+                data: stateHours,
+                backgroundColor: [
+                    'rgba(54, 162, 235, 0.6)',
+                    'rgba(255, 99, 132, 0.6)',
+                    'rgba(255, 206, 86, 0.6)',
+                    'rgba(75, 192, 192, 0.6)'
+                ],
+                borderColor: [
+                    'rgba(54, 162, 235, 1)',
+                    'rgba(255, 99, 132, 1)',
+                    'rgba(255, 206, 86, 1)',
+                    'rgba(75, 192, 192, 1)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

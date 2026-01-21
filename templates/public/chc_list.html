@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h2>Search Results {% if query %}for "{{ query }}"{% endif %}</h2>
+        <a href="{{ url_for('public.index') }}" class="btn btn-secondary btn-sm">New Search</a>
+    </div>
+
+    {% if chcs %}
+        <div class="grid grid-cols-2">
+            {% for chc in chcs %}
+                <div class="card">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>{{ chc.chc_name }}</span>
+                        <span class="badge" style="background: #e5e7eb; color: #374151;">{{ chc.total_machines }} Machines</span>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Location:</strong> {{ chc.location }}</p>
+                        <p><strong>Pincode:</strong> {{ chc.pincode }}</p>
+                        <p><strong>Contact:</strong> {{ chc.admin_name }} ({{ chc.contact_number }})</p>
+                        <div class="mt-4">
+                            <a href="{{ url_for('public.machine_list', chc_id=chc.chc_id) }}" class="btn btn-primary btn-sm">View Availability</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card">
+            <div class="card-body text-center">
+                <p>No Custom Hiring Centres found matching your criteria.</p>
+                <a href="{{ url_for('public.index') }}" class="btn btn-primary mt-4">Go Back Home</a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

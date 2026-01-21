@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Advanced Machine Analytics</h1>
+    
+    <!-- Filters -->
+    <div class="card mb-4 mt-4">
+        <div class="card-body">
+            <form method="GET" style="display: flex; gap: 1rem; align-items: flex-end;">
+                <div class="form-group mb-0" style="flex: 1;">
+                    <label>State</label>
+                    <select name="state" class="form-control" onchange="this.form.submit()">
+                        <option value="">All States</option>
+                        {% for s in states %}
+                        <option value="{{ s }}" {% if selected_state == s %}selected{% endif %}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group mb-0" style="flex: 1;">
+                    <label>District</label>
+                    <select name="district" class="form-control" onchange="this.form.submit()" {% if not selected_state %}disabled{% endif %}>
+                        <option value="">All Districts</option>
+                        {% for d in districts %}
+                        <option value="{{ d }}" {% if selected_district == d %}selected{% endif %}>{{ d }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <a href="{{ url_for('admin.analytics') }}" class="btn btn-secondary">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Aggregate Stats Cards -->
+    <div class="grid grid-cols-2 mb-4" style="gap: 1.5rem;">
+        <div class="card bg-white">
+            <div class="card-body text-center">
+                <h2 class="text-primary">{{ total_machines }}</h2>
+                <p class="text-muted">Total Machines (Filtered)</p>
+            </div>
+        </div>
+        <div class="card bg-white">
+            <div class="card-body text-center">
+                <h2 class="text-success">{{ total_utilization|round(1) }} hrs</h2>
+                <p class="text-muted">Total Utilization (Filtered)</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Distribution Table -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3>Utilization by Machine Type</h3>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-container shadow-none">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Machine Type</th>
+                            <th>Count in Region</th>
+                            <th>Total Hours Used</th>
+                            <th>Avg. per Machine</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for type, count, hours in distribution %}
+                        <tr>
+                            <td>{{ type }}</td>
+                            <td>{{ count }}</td>
+                            <td>{{ hours }}</td>
+                            <td>{{ (hours / count)|round(1) if count > 0 else 0 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Performing CHCs -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Top Performing CHCs in Selection</h3>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-container shadow-none">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>CHC Name</th>
+                            <th>District</th>
+                            <th>Total Asset Utilization</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if top_chcs %}
+                            {% for name, dist, hours in top_chcs %}
+                            <tr>
+                                <td>{{ name }}</td>
+                                <td>{{ dist }}</td>
+                                <td><strong>{{ hours }} hrs</strong></td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr><td colspan="3" class="text-center">No data available for current selection.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

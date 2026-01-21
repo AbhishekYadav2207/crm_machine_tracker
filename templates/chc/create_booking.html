@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card" style="max-width: 600px; margin: 0 auto;">
+        <div class="card-header">
+            <h2>Create New Booking</h2>
+        </div>
+        <div class="card-body">
+            <form method="POST">
+                <div class="form-group">
+                    <label for="machine_id" class="form-label">Select Machine</label>
+                    <select name="machine_id" id="machine_id" class="form-control" required>
+                        <option value="">-- Choose Machine --</option>
+                        {% for machine in machines %}
+                            <option value="{{ machine.machine_id }}">{{ machine.machine_name }} ({{ machine.status }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2" style="gap: 1rem;">
+                    <div class="form-group">
+                        <label for="start_date" class="form-label">Start Date</label>
+                        <input type="date" name="start_date" id="start_date" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="end_date" class="form-label">End Date</label>
+                        <input type="date" name="end_date" id="end_date" class="form-control" required>
+                    </div>
+                </div>
+
+                <div class="mt-4" style="display: flex; gap: 1rem;">
+                    <button type="submit" class="btn btn-primary">Create Booking</button>
+                    <a href="{{ url_for('chc.manage_bookings') }}" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

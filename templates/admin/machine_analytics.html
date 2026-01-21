@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h2 class="mb-3">Machine Analytics</h2>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+              <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Dashboard</a></li>
+              <li class="breadcrumb-item active" aria-current="page">Machine Insights</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card shadow h-100">
+            <div class="card-header bg-warning text-dark">
+                <i class="fas fa-tractor"></i> Machine Type Distribution
+            </div>
+            <div class="card-body">
+                <canvas id="typeChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow h-100">
+            <div class="card-header bg-success text-white">
+                <i class="fas fa-check-circle"></i> Operational Status
+            </div>
+            <div class="card-body">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card shadow mb-4">
+            <div class="card-header bg-primary text-white">
+                <i class="fas fa-trophy"></i> Top 10 Most Utilized Machines
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Machine Name</th>
+                            <th>Code</th>
+                            <th>District</th>
+                            <th>Total Hours</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in top_machines %}
+                        <tr>
+                            <td>{{ m.machine_name }}</td>
+                            <td><span class="badge bg-secondary">{{ m.machine_code }}</span></td>
+                            <td>{{ m.chc.district }}</td>
+                            <td class="text-success fw-bold">{{ m.total_hours_used }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow mb-4">
+            <div class="card-header bg-danger text-white">
+                <i class="fas fa-wrench"></i> Maintenance Required
+            </div>
+            <div class="card-body">
+                {% if maintenance_machines %}
+                <ul class="list-group">
+                    {% for m in maintenance_machines %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        {{ m.machine_name }}
+                        <span class="badge bg-danger rounded-pill">{{ m.chc.district }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted">No machines currently in maintenance.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Machine Type Pie Chart
+    const typeLabels = JSON.parse('{{ type_labels | safe }}');
+    const typeCounts = JSON.parse('{{ type_counts | safe }}');
+    
+    new Chart(document.getElementById('typeChart'), {
+        type: 'pie',
+        data: {
+            labels: typeLabels,
+            datasets: [{
+                data: typeCounts,
+                backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
+            }]
+        }
+    });
+
+    // Status Doughnut Chart
+    const statusLabels = JSON.parse('{{ status_labels | safe }}');
+    const statusCounts = JSON.parse('{{ status_counts | safe }}');
+
+    new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: {
+            labels: statusLabels,
+            datasets: [{
+                data: statusCounts,
+                backgroundColor: ['#28a745', '#ffc107', '#dc3545']
+            }]
+        }
+    });
+</script>
+{% endblock %}

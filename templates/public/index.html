@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hero">
+    <div class="container">
+        <h1>Find CRM Machines Near You</h1>
+        <p>Maximize crop residue management efficiency. Locate Custom Hiring Centres (CHCs) and check real-time machine availability in your district.</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="search-box">
+        <form action="{{ url_for('public.chc_list') }}" method="get" class="form-group" style="margin-bottom: 0;">
+            <label for="q" class="form-label">Search by District, Block, Village, or Pincode</label>
+            <div style="display: flex; gap: 1rem;">
+                <input type="text" name="q" id="q" class="form-control" placeholder="e.g. Karnal, 132001, Nilokheri..." required>
+                <button type="submit" class="btn btn-primary">Search</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="mt-4 text-center">
+        <h2 style="margin-bottom: 2rem; margin-top: 4rem;">Why Use This Portal?</h2>
+        <div class="grid grid-cols-3">
+            <div class="card p-4">
+                <div class="card-body">
+                    <h3>Real-time Availability</h3>
+                    <p class="mt-4 text-muted">Check if machines are idle or in use before visiting the centre.</p>
+                </div>
+            </div>
+            <div class="card p-4">
+                <div class="card-body">
+                    <h3>Transparent Pricing</h3>
+                    <p class="mt-4 text-muted">Government regulated hiring centres ensure fair access for all farmers.</p>
+                </div>
+            </div>
+            <div class="card p-4">
+                <div class="card-body">
+                    <h3>Direct Contact</h3>
+                    <p class="mt-4 text-muted">Get phone numbers and location details of CHC admins directly.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

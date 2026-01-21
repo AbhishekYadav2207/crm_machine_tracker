@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="mb-4">
+        <a href="{{ url_for('chc.dashboard') }}" class="btn btn-secondary btn-sm">&larr; Back to Dashboard</a>
+    </div>
+
+    <!-- Header & Quick Actions -->
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem;">
+        <div>
+            <h1>{{ machine.machine_name }}</h1>
+            <p class="text-muted">{{ machine.machine_code }} | {{ machine.machine_type }}</p>
+            <span class="badge {% if machine.status == 'Idle' %}badge-idle{% elif machine.status == 'In Use' %}badge-use{% else %}badge-maint{% endif %}">
+                {{ machine.status }}
+            </span>
+        </div>
+        <div>
+            <a href="{{ url_for('chc.edit_machine', machine_id=machine.machine_id) }}" class="btn btn-primary">Edit Machine</a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-3 mb-4" style="gap: 1.5rem;">
+        <div class="card">
+            <div class="card-body">
+                <h3 class="text-primary">{{ machine.total_hours_used }} hrs</h3>
+                <p class="text-muted mb-0">Total Usage (Lifetime)</p>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <h3 class="text-success">{{ machine.total_hours_this_month }} hrs</h3>
+                <p class="text-muted mb-0">Usage This Month</p>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <h3>{{ machine.avg_monthly_usage }} hrs</h3>
+                <p class="text-muted mb-0">Avg. Monthly Usage</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Usage History Log -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Usage History Log</h3>
+        </div>
+        <div class="card-body p-0">
+            {% if logs %}
+            <div class="table-container shadow-none">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Farmer</th>
+                            <th>Hours</th>
+                            <th>Purpose</th>
+                            <th>Area (Acres)</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                        <tr>
+                            <td>{{ log.usage_date }}</td>
+                            <td>
+                                {{ log.farmer_name }}<br>
+                                <small class="text-muted">{{ log.farmer_contact }}</small>
+                            </td>
+                            <td>{{ log.total_usage_hours }}</td>
+                            <td>{{ log.purpose }}</td>
+                            <td>{{ log.field_area_covered or '-' }}</td>
+                            <td>{{ log.remarks or '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <div class="p-4 text-center text-muted">No usage history recorded yet.</div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

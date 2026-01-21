@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card" style="max-width: 800px; margin: 0 auto;">
+        <div class="card-header">
+            <h2>Record Usage Details</h2>
+            <p class="text-muted mb-0">For Booking #{{ booking.booking_id }} - {{ booking.machine.machine_name }}</p>
+        </div>
+        <div class="card-body">
+            <form method="POST">
+                
+                <h3 class="mb-4" style="font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">Farmer Details</h3>
+                
+                <div class="grid grid-cols-2" style="gap: 1rem;">
+                    <div class="form-group">
+                        <label for="farmer_name" class="form-label">Farmer Name</label>
+                        <input type="text" name="farmer_name" id="farmer_name" class="form-control" required value="{{ booking.farmer_name or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="farmer_contact" class="form-label">Contact Number</label>
+                        <input type="text" name="farmer_contact" id="farmer_contact" class="form-control" required value="{{ booking.farmer_contact or '' }}">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="farmer_aadhar_no" class="form-label">Aadhar Number (Optional)</label>
+                    <input type="text" name="farmer_aadhar_no" id="farmer_aadhar_no" class="form-control">
+                </div>
+
+                <h3 class="mb-4 mt-4" style="font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">Usage Details</h3>
+
+                <div class="form-group">
+                    <label for="usage_date" class="form-label">Date of Usage</label>
+                    <input type="date" name="usage_date" id="usage_date" class="form-control" required value="{{ booking.start_date }}">
+                </div>
+
+                <div class="grid grid-cols-3" style="gap: 1rem;">
+                    <div class="form-group">
+                        <label for="start_time" class="form-label">Start Time</label>
+                        <input type="time" name="start_time" id="start_time" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="end_time" class="form-label">End Time</label>
+                        <input type="time" name="end_time" id="end_time" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="total_usage_hours" class="form-label">Total Hours</label>
+                        <input type="number" step="0.5" name="total_usage_hours" id="total_usage_hours" class="form-control" required>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2" style="gap: 1rem;">
+                    <div class="form-group">
+                        <label for="crop_type" class="form-label">Crop Type</label>
+                        <input type="text" name="crop_type" id="crop_type" class="form-control" placeholder="e.g. Paddy Straw">
+                    </div>
+                    <div class="form-group">
+                        <label for="field_area_covered" class="form-label">Area (Acres)</label>
+                        <input type="number" step="0.1" name="field_area_covered" id="field_area_covered" class="form-control">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="purpose" class="form-label">Purpose</label>
+                    <input type="text" name="purpose" id="purpose" class="form-control" placeholder="e.g. Mulching">
+                </div>
+                
+                <div class="form-group">
+                    <label for="remarks" class="form-label">Remarks</label>
+                    <textarea name="remarks" id="remarks" class="form-control" rows="2"></textarea>
+                </div>
+
+                <div class="alert alert-danger mt-4">
+                    <strong>Note:</strong> Submitting this form will mark the booking as Completed and set the machine status to Idle.
+                </div>
+
+                <div class="mt-4" style="display: flex; gap: 1rem;">
+                    <button type="submit" class="btn btn-primary">Save Record & Release Machine</button>
+                    <a href="{{ url_for('chc.dashboard') }}" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

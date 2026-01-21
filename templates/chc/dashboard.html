@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h1>CHC Dashboard</h1>
+        <div style="display: flex; gap: 0.5rem;">
+            <a href="{{ url_for('chc.add_machine') }}" class="btn btn-primary">+ Add Machine</a>
+            <a href="{{ url_for('chc.create_booking') }}" class="btn btn-secondary">Create Booking</a>
+            <a href="{{ url_for('chc.manage_bookings') }}" class="btn btn-secondary">View All Work</a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2" style="align-items: start;">
+        <!-- Machine Management -->
+        <div>
+            <h2 class="mb-4">My Machines</h2>
+            {% if machines %}
+                <div class="grid" style="grid-template-columns: 1fr; gap: 1rem;">
+                    {% for machine in machines %}
+                        <div class="card">
+                            <div class="card-body" style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <h3 style="font-size: 1.1rem;"><a href="{{ url_for('chc.machine_details', machine_id=machine.machine_id) }}" style="text-decoration: none; color: inherit;">{{ machine.machine_name }}</a></h3>
+                                    <p class="text-muted" style="font-size: 0.85rem;">{{ machine.machine_code }} | {{ machine.machine_type }}</p>
+                                </div>
+                                <div class="text-center">
+                                    <form action="{{ url_for('chc.update_status', machine_id=machine.machine_id) }}" method="POST" style="margin-bottom: 0.5rem;">
+                                        <select name="status" onchange="this.form.submit()" class="badge" style="border: 1px solid var(--border-color); cursor: pointer;">
+                                            <option value="Idle" {% if machine.status == 'Idle' %}selected{% endif %}>Idle</option>
+                                            <option value="In Use" {% if machine.status == 'In Use' %}selected{% endif %}>In Use</option>
+                                            <option value="Maintenance" {% if machine.status == 'Maintenance' %}selected{% endif %}>Maintenance</option>
+                                        </select>
+                                    </form>
+                                    <a href="{{ url_for('chc.edit_machine', machine_id=machine.machine_id) }}" style="font-size: 0.8rem; text-decoration: none; color: var(--primary-color);">Edit</a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="card"><div class="card-body text-center">No machines added yet.</div></div>
+            {% endif %}
+        </div>
+
+        <!-- Recent Activity -->
+        <div>
+            <h2 class="mb-4">Recent Bookings</h2>
+            {% if bookings %}
+                <div class="grid" style="grid-template-columns: 1fr; gap: 1rem;">
+                    {% for booking in bookings %}
+                        <div class="card">
+                            <div class="card-body">
+                                <div style="display: flex; justify-content: space-between;">
+                                    <strong>{{ booking.booking_date }}</strong>
+                                    <span class="badge" style="background-color: var(--bg-color);">{{ booking.booking_status }}</span>
+                                </div>
+                                <p class="mt-4">{{ booking.machine.machine_name }}</p>
+                                <p class="text-muted" style="font-size: 0.9rem;">Start: {{ booking.start_date }} | End: {{ booking.end_date }}</p>
+                                
+                                {% if booking.booking_status == 'Approved' or booking.booking_status == 'Pending' %}
+                                    <div class="mt-4 text-center">
+                                        <a href="{{ url_for('chc.record_usage_for_booking', booking_id=booking.booking_id) }}" class="btn btn-primary btn-sm">Complete Job & Record Usage</a>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="card"><div class="card-body text-center">No recent bookings.</div></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

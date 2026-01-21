@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h1>Manage Bookings</h1>
+        <a href="{{ url_for('chc.create_booking') }}" class="btn btn-primary">New Internal Booking</a>
+    </div>
+
+    <!-- Status Tabs/Sections -->
+    
+    <!-- 1. APPROVED (Ready for Allotment) - Priority -->
+    {% set approved_bookings = bookings|selectattr('booking_status', 'equalto', 'Approved')|list %}
+    {% if approved_bookings %}
+    <div class="card mb-4" style="border-left: 5px solid var(--secondary-color);">
+        <div class="card-header bg-white">
+            <h3 style="color: var(--secondary-color);">Ready for Handover (Approved)</h3>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-container shadow-none">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Machine</th>
+                            <th>Farmer</th>
+                            <th>Scheduled Dates</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in approved_bookings %}
+                        <tr>
+                            <td>#{{ booking.booking_id }}</td>
+                            <td>{{ booking.machine.machine_name }}</td>
+                            <td>{{ booking.farmer_name or 'N/A' }}<br><small>{{ booking.farmer_contact }}</small></td>
+                            <td>{{ booking.start_date }}</td>
+                            <td>
+                                <a href="{{ url_for('chc.handover_machine', booking_id=booking.booking_id) }}" class="btn btn-sm btn-primary">Allot / Handover</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 2. ACTIVE (Currently In Use) -->
+    {% set active_bookings = bookings|selectattr('booking_status', 'equalto', 'Active')|list %}
+    {% if active_bookings %}
+    <div class="card mb-4" style="border-left: 5px solid var(--primary-color);">
+        <div class="card-header bg-white">
+            <h3 style="color: var(--primary-color);">Currently In Use (Active)</h3>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-container shadow-none">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Machine</th>
+                            <th>Farmer</th>
+                            <th>Expected Return</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in active_bookings %}
+                        <tr>
+                            <td>#{{ booking.booking_id }}</td>
+                            <td>{{ booking.machine.machine_name }}</td>
+                            <td>{{ booking.farmer_name or 'N/A' }}<br><small>{{ booking.farmer_contact }}</small></td>
+                            <td>{{ booking.end_date }}</td>
+                            <td>
+                                <a href="{{ url_for('chc.record_usage_for_booking', booking_id=booking.booking_id) }}" class="btn btn-sm btn-success">Receive & Complete</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 3. PENDING (Needs Approval) -->
+    {% set pending_bookings = bookings|selectattr('booking_status', 'equalto', 'Pending')|list %}
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3>Pending Requests</h3>
+        </div>
+        <div class="card-body p-0">
+            {% if pending_bookings %}
+            <div class="table-container shadow-none">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Machine</th>
+                            <th>Farmer</th>
+                            <th>Dates</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in pending_bookings %}
+                        <tr>
+                            <td>#{{ booking.booking_id }}</td>
+                            <td>{{ booking.machine.machine_name }}</td>
+                            <td>{{ booking.farmer_name }}</td>
+                            <td>{{ booking.start_date }} to {{ booking.end_date }}</td>
+                            <td>
+                                <a href="{{ url_for('chc.booking_action', booking_id=booking.booking_id, action='approve') }}" class="btn btn-sm btn-success">Approve</a>
+                                <a href="{{ url_for('chc.booking_action', booking_id=booking.booking_id, action='reject') }}" class="btn btn-sm btn-danger">Reject</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <div class="p-4 text-muted text-center">No pending requests.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 4. HISTORY -->
+    {% set history_bookings = bookings|selectattr('booking_status', 'in', ['Completed', 'Rejected'])|list %}
+    <div class="card collapsed-card">
+        <div class="card-header">
+            <h3>Booking History</h3>
+        </div>
+        <div class="card-body p-0">
+            {% if history_bookings %}
+            <div class="table-container shadow-none">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Machine</th>
+                            <th>Farmer</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in history_bookings %}
+                        <tr>
+                            <td>#{{ booking.booking_id }}</td>
+                            <td>{{ booking.machine.machine_name }}</td>
+                            <td>{{ booking.farmer_name }}</td>
+                            <td><span class="badge">{{ booking.booking_status }}</span></td>
+                            <td>{{ booking.end_date }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <div class="p-4 text-center text-muted">No history available.</div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}
