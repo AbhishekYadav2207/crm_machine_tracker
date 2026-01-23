@@ -4,25 +4,33 @@ from werkzeug.security import check_password_hash
 from config import Config
 from models import db, User
 from auth import login_manager
-from routes.public import public_bp
-from routes.chc import chc_bp
-from routes.admin import admin_bp
-from routes.api import api_bp
+import os
 
 app = Flask(__name__)
 app.config.from_object(Config)
+
+# Add session configuration for security
+app.config['SESSION_COOKIE_SECURE'] = True  # Use HTTPS in production
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=1)  # Session timeout
 
 # Initialize extensions
 db.init_app(app)
 login_manager.init_app(app)
 
 # Register Blueprints
+from routes.public import public_bp
+from routes.chc import chc_bp
+from routes.admin import admin_bp
+from routes.api import api_bp
+
 app.register_blueprint(public_bp)
 app.register_blueprint(chc_bp)
 app.register_blueprint(admin_bp)
 app.register_blueprint(api_bp)
 
-# Login Route (Global for simplicity, or could be in auth blueprint)
+# Login Route
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if current_user.is_authenticated:
@@ -34,10 +42,19 @@ def login():
     if request.method == 'POST':
         username = request.form.get('username')
         password = request.form.get('password')
+        remember = request.form.get('remember')  # Add remember me option
+        
         user = User.query.filter_by(username=username).first()
         
         if user and check_password_hash(user.password_hash, password):
-            login_user(user)
+            login_user(user, remember=remember)
+            
+            # Update last login
+            user.last_login = datetime.utcnow()
+            db.session.commit()
+            
+            flash(f'Welcome back, {user.full_name}!', 'success')
+            
             if user.role == 'CHC_ADMIN':
                 return redirect(url_for('chc.dashboard'))
             elif user.role == 'GOVT_ADMIN':
@@ -50,8 +67,15 @@ def login():
 @app.route('/logout')
 @login_required
 def logout():
+    # Clear user data from session
     logout_user()
-    return redirect(url_for('public.index'))
+    # Add security headers to prevent caching
+    response = redirect(url_for('public.index'))
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    flash('You have been logged out successfully.', 'success')
+    return response
 
 def init_db():
     with app.app_context():
