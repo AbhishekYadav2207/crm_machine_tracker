@@ -5,15 +5,37 @@ from config import Config
 from models import db, User
 from auth import login_manager
 import os
+from datetime import timedelta, datetime
+import json
+from security import add_security_headers, check_session_timeout
 
+# After app creation
 app = Flask(__name__)
 app.config.from_object(Config)
 
-# Add session configuration for security
+# Enhanced session security
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY') or 'your-very-secure-secret-key-change-in-production'
 app.config['SESSION_COOKIE_SECURE'] = True  # Use HTTPS in production
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
-app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=1)  # Session timeout
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=1)
+app.config['REMEMBER_COOKIE_SECURE'] = True
+app.config['REMEMBER_COOKIE_HTTPONLY'] = True
+app.config['REMEMBER_COOKIE_DURATION'] = timedelta(days=7)
+
+# Register security middleware
+@app.before_request
+def before_request():
+    """Check session timeout before each request"""
+    if not check_session_timeout():
+        from flask_login import logout_user
+        logout_user()
+        return redirect(url_for('login'))
+
+@app.after_request
+def after_request(response):
+    """Add security headers after each request"""
+    return add_security_headers(response)
 
 # Initialize extensions
 db.init_app(app)

@@ -1,28 +1,25 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from flask_login import login_required, current_user
 from models import db, Machine, Booking, MachineUsage, CHC
 from datetime import datetime
+from decorators import chc_admin_required, login_required_custom
 
 chc_bp = Blueprint('chc', __name__, url_prefix='/chc')
 
-def check_chc_admin():
-    if not current_user.is_authenticated or current_user.role != 'CHC_ADMIN':
-        return False
-    return True
-
-@chc_bp.before_request
-def restrict_access():
-    if not check_chc_admin():
-        flash('Unauthorized access', 'danger')
-        return redirect(url_for('auth.login'))
+# Remove old check_chc_admin and before_request
+# Use decorators instead
 
 @chc_bp.route('/dashboard')
+@login_required_custom
+@chc_admin_required
 def dashboard():
     machines = Machine.query.filter_by(chc_id=current_user.chc_id).all()
     bookings = Booking.query.filter_by(chc_id=current_user.chc_id).order_by(Booking.created_at.desc()).limit(5).all()
     return render_template('chc/dashboard.html', machines=machines, bookings=bookings)
 
 @chc_bp.route('/machines/add', methods=['GET', 'POST'])
+@login_required_custom
+@chc_admin_required
 def add_machine():
     if request.method == 'POST':
         machine_code = request.form.get('machine_code')
@@ -54,10 +51,12 @@ def add_machine():
     return render_template('chc/manage_machines.html', action='Add')
 
 @chc_bp.route('/machines/edit/<int:machine_id>', methods=['GET', 'POST'])
+@login_required_custom
+@chc_admin_required
 def edit_machine(machine_id):
     machine = Machine.query.get_or_404(machine_id)
     if machine.chc_id != current_user.chc_id:
-        flash('Unauthorized', 'danger')
+        flash('Unauthorized access to this machine', 'danger')
         return redirect(url_for('chc.dashboard'))
         
     if request.method == 'POST':
@@ -71,6 +70,8 @@ def edit_machine(machine_id):
     return render_template('chc/manage_machines.html', action='Edit', machine=machine)
 
 @chc_bp.route('/machines/status_update/<int:machine_id>', methods=['POST'])
+@login_required_custom
+@chc_admin_required
 def update_status(machine_id):
     machine = Machine.query.get_or_404(machine_id)
     if machine.chc_id != current_user.chc_id:
@@ -86,24 +87,27 @@ def update_status(machine_id):
     return redirect(url_for('chc.dashboard'))
 
 @chc_bp.route('/bookings')
+@login_required_custom
+@chc_admin_required
 def manage_bookings():
     bookings = Booking.query.filter_by(chc_id=current_user.chc_id).order_by(Booking.booking_date.desc()).all()
     return render_template('chc/bookings.html', bookings=bookings)
 
 @chc_bp.route('/bookings/create', methods=['GET', 'POST'])
+@login_required_custom
+@chc_admin_required
 def create_booking():
-    start_date=None # Initialize variable
     if request.method == 'POST':
         machine_id = request.form.get('machine_id')
         start_date_str = request.form.get('start_date')
         end_date_str = request.form.get('end_date')
         
         try:
-             start_date = datetime.strptime(start_date_str, '%Y-%m-%d').date()
-             end_date = datetime.strptime(end_date_str, '%Y-%m-%d').date()
+            start_date = datetime.strptime(start_date_str, '%Y-%m-%d').date()
+            end_date = datetime.strptime(end_date_str, '%Y-%m-%d').date()
         except ValueError:
-             flash('Invalid date format', 'danger')
-             return redirect(url_for('chc.create_booking'))
+            flash('Invalid date format', 'danger')
+            return redirect(url_for('chc.create_booking'))
 
         new_booking = Booking(
             chc_id=current_user.chc_id,
@@ -111,14 +115,14 @@ def create_booking():
             booking_date=datetime.utcnow().date(),
             start_date=start_date,
             end_date=end_date,
-            booking_status='Approved', # Auto-approve own bookings
+            booking_status='Approved',
             approved_by=current_user.user_id
         )
         
         # Auto update machine status if booking starts today
         if start_date == datetime.utcnow().date():
-             machine = Machine.query.get(machine_id)
-             machine.status = 'In Use'
+            machine = Machine.query.get(machine_id)
+            machine.status = 'In Use'
         
         db.session.add(new_booking)
         db.session.commit()
@@ -129,9 +133,9 @@ def create_booking():
     return render_template('chc/create_booking.html', machines=machines)
 
 @chc_bp.route('/bookings/action/<int:booking_id>/<action>')
+@login_required_custom
+@chc_admin_required
 def booking_action(booking_id, action):
-    # ... (existing booking action code) ...
-    # This block is just for context matching, the actual update is adding the new route below
     booking = Booking.query.get_or_404(booking_id)
     if booking.chc_id != current_user.chc_id:
         flash('Unauthorized', 'danger')
@@ -144,7 +148,7 @@ def booking_action(booking_id, action):
         booking.approved_by = current_user.user_id
         
         if booking.farmer_email:
-             send_email(
+            send_email(
                 to_email=booking.farmer_email,
                 subject=f"Booking Approved - {booking.machine.machine_name}",
                 body=f"Dear {booking.farmer_name},\n\nYour booking request for {booking.machine.machine_name} has been APPROVED.\n\nPlease contact the CHC Admin ({current_user.full_name}, {current_user.phone_no}) for pickup/delivery coordination."
@@ -155,7 +159,7 @@ def booking_action(booking_id, action):
         booking.approved_by = current_user.user_id
 
         if booking.farmer_email:
-             send_email(
+            send_email(
                 to_email=booking.farmer_email,
                 subject=f"Booking Rejected - {booking.machine.machine_name}",
                 body=f"Dear {booking.farmer_name},\n\nYour booking request for {booking.machine.machine_name} has been REJECTED.\n\nPlease contact the CHC for more details."
@@ -166,7 +170,8 @@ def booking_action(booking_id, action):
     return redirect(url_for('chc.manage_bookings'))
 
 @chc_bp.route('/machine/<int:machine_id>/details')
-@login_required
+@login_required_custom
+@chc_admin_required
 def machine_details(machine_id):
     machine = Machine.query.get_or_404(machine_id)
     if machine.chc_id != current_user.chc_id:
@@ -176,10 +181,11 @@ def machine_details(machine_id):
     # Fetch usage logs for this machine
     usage_logs = MachineUsage.query.filter_by(machine_id=machine_id).order_by(MachineUsage.created_at.desc()).all()
     
-    # Calculate some quick stats? Models already have aggregates, trust them for now or recalc here.
     return render_template('chc/machine_details.html', machine=machine, logs=usage_logs)
 
 @chc_bp.route('/bookings/handover/<int:booking_id>', methods=['GET', 'POST'])
+@login_required_custom
+@chc_admin_required
 def handover_machine(booking_id):
     booking = Booking.query.get_or_404(booking_id)
     if booking.chc_id != current_user.chc_id:
@@ -187,19 +193,15 @@ def handover_machine(booking_id):
         return redirect(url_for('chc.manage_bookings'))
         
     if request.method == 'POST':
-        # Update farmer details if provided/corrected at pickup
         booking.farmer_name = request.form.get('farmer_name')
         booking.farmer_contact = request.form.get('farmer_contact')
-        booking.farmer_aadhar_no = request.form.get('farmer_aadhar_no') # Assuming saving this on booking object too or just usage headers later? model.py doesn't have aadhar on booking, only Usage.
-        # Let's check models.py... Booking doesn't have aadhar. We'll pass it to usage later or save it if we modify model. 
-        # For now, let's assume we just confirm identity and mark as Active.
         
         booking.booking_status = 'Active'
         
         # Update Machine Status
         machine = Machine.query.get(booking.machine_id)
         machine.status = 'In Use'
-        machine.last_used_date = datetime.utcnow().date() # usage started today
+        machine.last_used_date = datetime.utcnow().date()
         
         db.session.commit()
         flash('Machine handed over. Booking is now Active.', 'success')
@@ -208,6 +210,8 @@ def handover_machine(booking_id):
     return render_template('chc/handover.html', booking=booking)
 
 @chc_bp.route('/usage/record/<int:booking_id>', methods=['GET', 'POST'])
+@login_required_custom
+@chc_admin_required
 def record_usage_for_booking(booking_id):
     booking = Booking.query.get_or_404(booking_id)
     if booking.chc_id != current_user.chc_id:

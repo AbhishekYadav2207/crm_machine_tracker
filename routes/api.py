@@ -1,11 +1,15 @@
 from flask import Blueprint, jsonify
+from flask_login import login_required, current_user
 from models import CHC, Machine, Booking, MachineUsage, db
 from sqlalchemy import func
 from datetime import datetime, timedelta
+from decorators import login_required_custom, govt_admin_required, chc_admin_required
 
 api_bp = Blueprint('api', __name__, url_prefix='/api')
 
 @api_bp.route('/stats/summary')
+@login_required_custom
+@govt_admin_required
 def stats_summary():
     """Returns high-level KPIs for the dashboard header."""
     try:
@@ -29,6 +33,8 @@ def stats_summary():
         return jsonify({"error": str(e)}), 500
 
 @api_bp.route('/state/<state_name>/districts')
+@login_required_custom
+@govt_admin_required
 def get_districts_by_state(state_name):
     """Returns list of districts and their aggregated stats for a given state."""
     results = db.session.query(
@@ -48,8 +54,13 @@ def get_districts_by_state(state_name):
     return jsonify(data)
 
 @api_bp.route('/chc/<int:chc_id>/machines')
+@login_required_custom
 def get_chc_machines(chc_id):
     """Returns all machines for a specific CHC."""
+    # Check if user has access
+    if current_user.role == 'CHC_ADMIN' and current_user.chc_id != chc_id:
+        return jsonify({"error": "Unauthorized access"}), 403
+    
     machines = Machine.query.filter_by(chc_id=chc_id).all()
     data = []
     for m in machines:
@@ -63,9 +74,14 @@ def get_chc_machines(chc_id):
     return jsonify(data)
 
 @api_bp.route('/machine/<int:machine_id>/details')
+@login_required_custom
 def get_machine_details(machine_id):
     """Returns detailed history and stats for a specific machine."""
     m = Machine.query.get_or_404(machine_id)
+    
+    # Check access permissions
+    if current_user.role == 'CHC_ADMIN' and m.chc_id != current_user.chc_id:
+        return jsonify({"error": "Unauthorized access"}), 403
     
     # Recent Usages
     recent_usages = MachineUsage.query.filter_by(machine_id=machine_id)\
