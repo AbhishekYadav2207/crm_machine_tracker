@@ -1,116 +1,664 @@
+<!-- templates/admin/analytics.html -->
 {% extends "base.html" %}
 
+{% block title %}Advanced Analytics - S.M.A.R.T. Platform{% endblock %}
+
+{% block head_extra %}
+<style>
+    .analytics-card {
+        border: none;
+        border-radius: 12px;
+        overflow: hidden;
+        transition: transform 0.3s ease;
+    }
+    .analytics-card:hover {
+        transform: translateY(-5px);
+    }
+    .analytics-filter {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    .metric-card {
+        text-align: center;
+        padding: 1.5rem;
+        border-radius: 12px;
+        position: relative;
+        overflow: hidden;
+    }
+    .metric-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--metric-color), transparent);
+    }
+    .trend-badge {
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+    }
+    .trend-up { background: #d1fae5; color: #065f46; }
+    .trend-down { background: #fee2e2; color: #991b1b; }
+    .trend-neutral { background: #f3f4f6; color: #6b7280; }
+    .chart-container {
+        position: relative;
+        height: 300px;
+    }
+    .drilldown-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 10;
+    }
+    .region-card {
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+    .region-card:hover, .region-card.active {
+        border-color: #4361ee;
+        transform: scale(1.02);
+    }
+    .comparison-bar {
+        height: 8px;
+        border-radius: 4px;
+        background: #e5e7eb;
+        overflow: hidden;
+        position: relative;
+    }
+    .comparison-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 1s ease;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-    <h1>Advanced Machine Analytics</h1>
-    
-    <!-- Filters -->
-    <div class="card mb-4 mt-4">
-        <div class="card-body">
-            <form method="GET" style="display: flex; gap: 1rem; align-items: flex-end;">
-                <div class="form-group mb-0" style="flex: 1;">
-                    <label>State</label>
-                    <select name="state" class="form-control" onchange="this.form.submit()">
-                        <option value="">All States</option>
-                        {% for s in states %}
-                        <option value="{{ s }}" {% if selected_state == s %}selected{% endif %}>{{ s }}</option>
-                        {% endfor %}
+<div class="container-fluid py-4">
+    <!-- Analytics Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 fw-bold text-primary mb-1">
+                <i class="fas fa-chart-network me-2"></i>Advanced Analytics
+            </h1>
+            <p class="text-muted mb-0">
+                Predictive insights, trend analysis, and performance benchmarking
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <div class="dropdown">
+                <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="fas fa-calendar me-1"></i>
+                    Last 30 Days
+                </button>
+                <ul class="dropdown-menu">
+                    <li><a class="dropdown-item" href="#" onclick="setTimeRange('7d')">Last 7 Days</a></li>
+                    <li><a class="dropdown-item active" href="#" onclick="setTimeRange('30d')">Last 30 Days</a></li>
+                    <li><a class="dropdown-item" href="#" onclick="setTimeRange('90d')">Last Quarter</a></li>
+                    <li><a class="dropdown-item" href="#" onclick="setTimeRange('1y')">Last Year</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#customRangeModal">
+                        <i class="fas fa-calendar-alt me-2"></i>Custom Range
+                    </a></li>
+                </ul>
+            </div>
+            <button class="btn btn-primary" onclick="exportAnalytics()">
+                <i class="fas fa-file-export me-1"></i>Export Report
+            </button>
+        </div>
+    </div>
+
+    <!-- Advanced Filters -->
+    <div class="analytics-filter shadow-sm mb-4">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Geographic Scope</label>
+                <select class="form-select" id="scope-select" onchange="updateAnalytics()">
+                    <option value="national">National Level</option>
+                    <option value="state">State Level</option>
+                    <option value="district">District Level</option>
+                    <option value="chc">CHC Level</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Machine Type</label>
+                <select class="form-select select2-multiple" id="machine-type-select" multiple onchange="updateAnalytics()">
+                    <option value="all" selected>All Types</option>
+                    <option value="Happy Seeder">Happy Seeder</option>
+                    <option value="Super Seeder">Super Seeder</option>
+                    <option value="Zero Till Drill">Zero Till Drill</option>
+                    <option value="Rotavator">Rotavator</option>
+                    <option value="Mulcher">Mulcher</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Performance Metric</label>
+                <select class="form-select" id="metric-select" onchange="updateAnalytics()">
+                    <option value="utilization">Utilization Rate</option>
+                    <option value="hours">Usage Hours</option>
+                    <option value="bookings">Booking Count</option>
+                    <option value="revenue">Revenue</option>
+                    <option value="satisfaction">Farmer Satisfaction</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Comparison Period</label>
+                <select class="form-select" id="compare-select" onchange="updateAnalytics()">
+                    <option value="none">No Comparison</option>
+                    <option value="previous">Previous Period</option>
+                    <option value="yoy">Year-over-Year</option>
+                    <option value="target">vs. Target</option>
+                </select>
+            </div>
+        </div>
+        <div class="row g-3 mt-3">
+            <div class="col-md-4">
+                <label class="form-label">State</label>
+                <select class="form-select" id="state-filter" onchange="updateDistricts()">
+                    <option value="">All States</option>
+                    {% for state in states %}
+                    <option value="{{ state }}">{{ state }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">District</label>
+                <select class="form-select" id="district-filter" disabled onchange="updateAnalytics()">
+                    <option value="">All Districts</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+                    <i class="fas fa-redo me-1"></i>Reset Filters
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Key Metrics Dashboard -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="metric-card bg-white shadow-sm" style="--metric-color: #4361ee;">
+                <div class="metric-value h2 fw-bold" id="metric-utilization">--%</div>
+                <div class="metric-label text-muted mb-2">Avg. Utilization Rate</div>
+                <div class="metric-trend">
+                    <span class="trend-badge trend-up" id="utilization-trend">
+                        <i class="fas fa-arrow-up me-1"></i>+5.2%
+                    </span>
+                    vs. last period
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card bg-white shadow-sm" style="--metric-color: #28a745;">
+                <div class="metric-value h2 fw-bold" id="metric-hours">--</div>
+                <div class="metric-label text-muted mb-2">Total Usage Hours</div>
+                <div class="metric-trend">
+                    <span class="trend-badge trend-up" id="hours-trend">
+                        <i class="fas fa-arrow-up me-1"></i>+12.8%
+                    </span>
+                    vs. last period
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card bg-white shadow-sm" style="--metric-color: #ffc107;">
+                <div class="metric-value h2 fw-bold" id="metric-bookings">--</div>
+                <div class="metric-label text-muted mb-2">Completed Bookings</div>
+                <div class="metric-trend">
+                    <span class="trend-badge trend-neutral" id="bookings-trend">
+                        <i class="fas fa-minus me-1"></i>0.0%
+                    </span>
+                    vs. last period
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card bg-white shadow-sm" style="--metric-color: #dc3545;">
+                <div class="metric-value h2 fw-bold" id="metric-revenue">--</div>
+                <div class="metric-label text-muted mb-2">Total Revenue (₹)</div>
+                <div class="metric-trend">
+                    <span class="trend-badge trend-down" id="revenue-trend">
+                        <i class="fas fa-arrow-down me-1"></i>-2.4%
+                    </span>
+                    vs. last period
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Analytics Grid -->
+    <div class="row mb-4">
+        <!-- Time Series Analysis -->
+        <div class="col-lg-8">
+            <div class="analytics-card card shadow-sm h-100">
+                <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line text-info me-2"></i>
+                        Time Series Analysis
+                    </h5>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-secondary active" onclick="setChartType('line')">
+                            <i class="fas fa-chart-line"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="setChartType('bar')">
+                            <i class="fas fa-chart-bar"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="setChartType('area')">
+                            <i class="fas fa-chart-area"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="timeSeriesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Regional Performance -->
+        <div class="col-lg-4">
+            <div class="analytics-card card shadow-sm h-100">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-map text-warning me-2"></i>
+                        Top Performing Regions
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush" id="top-regions-list">
+                        <!-- Regions loaded via AJAX -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Comparative Analysis -->
+    <div class="row mb-4">
+        <div class="col-lg-6">
+            <div class="analytics-card card shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-balance-scale text-primary me-2"></i>
+                        Comparative Analysis
+                    </h5>
+                    <select class="form-select form-select-sm w-auto d-inline-block ms-2" 
+                            id="comparison-basis" 
+                            onchange="updateComparison()">
+                        <option value="type">By Machine Type</option>
+                        <option value="state">By State</option>
+                        <option value="district">By District</option>
+                        <option value="chc">By CHC</option>
                     </select>
                 </div>
-                <div class="form-group mb-0" style="flex: 1;">
-                    <label>District</label>
-                    <select name="district" class="form-control" onchange="this.form.submit()" {% if not selected_state %}disabled{% endif %}>
-                        <option value="">All Districts</option>
-                        {% for d in districts %}
-                        <option value="{{ d }}" {% if selected_district == d %}selected{% endif %}>{{ d }}</option>
-                        {% endfor %}
-                    </select>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="comparisonChart"></canvas>
+                    </div>
                 </div>
-                <div>
-                    <a href="{{ url_for('admin.analytics') }}" class="btn btn-secondary">Reset</a>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="analytics-card card shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bullseye text-danger me-2"></i>
+                        Performance vs. Targets
+                    </h5>
                 </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Aggregate Stats Cards -->
-    <div class="grid grid-cols-2 mb-4" style="gap: 1.5rem;">
-        <div class="card bg-white">
-            <div class="card-body text-center">
-                <h2 class="text-primary">{{ total_machines }}</h2>
-                <p class="text-muted">Total Machines (Filtered)</p>
-            </div>
-        </div>
-        <div class="card bg-white">
-            <div class="card-body text-center">
-                <h2 class="text-success">{{ total_utilization|round(1) }} hrs</h2>
-                <p class="text-muted">Total Utilization (Filtered)</p>
+                <div class="card-body">
+                    <div id="targets-container">
+                        <!-- Performance targets loaded via AJAX -->
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Distribution Table -->
-    <div class="card mb-4">
-        <div class="card-header">
-            <h3>Utilization by Machine Type</h3>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-container shadow-none">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Machine Type</th>
-                            <th>Count in Region</th>
-                            <th>Total Hours Used</th>
-                            <th>Avg. per Machine</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for type, count, hours in distribution %}
-                        <tr>
-                            <td>{{ type }}</td>
-                            <td>{{ count }}</td>
-                            <td>{{ hours }}</td>
-                            <td>{{ (hours / count)|round(1) if count > 0 else 0 }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- Top Performing CHCs -->
-    <div class="card">
-        <div class="card-header">
-            <h3>Top Performing CHCs in Selection</h3>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-container shadow-none">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>CHC Name</th>
-                            <th>District</th>
-                            <th>Total Asset Utilization</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% if top_chcs %}
-                            {% for name, dist, hours in top_chcs %}
-                            <tr>
-                                <td>{{ name }}</td>
-                                <td>{{ dist }}</td>
-                                <td><strong>{{ hours }} hrs</strong></td>
-                            </tr>
-                            {% endfor %}
-                        {% else %}
-                            <tr><td colspan="3" class="text-center">No data available for current selection.</td></tr>
-                        {% endif %}
-                    </tbody>
-                </table>
+    <!-- Predictive Insights -->
+    <div class="row">
+        <div class="col-12">
+            <div class="analytics-card card shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-robot text-purple me-2"></i>
+                        Predictive Insights & Recommendations
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row" id="predictive-insights">
+                        <!-- Insights loaded via AJAX -->
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
+
+<!-- Custom Range Modal -->
+<div class="modal fade" id="customRangeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Custom Date Range</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Start Date</label>
+                        <input type="date" class="form-control" id="customStartDate">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">End Date</label>
+                        <input type="date" class="form-control" id="customEndDate">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="applyCustomRange()">Apply Range</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Initialize analytics dashboard
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize Select2
+        $('.select2-multiple').select2({
+            placeholder: 'Select machine types',
+            width: '100%'
+        });
+        
+        // Load initial analytics data
+        updateAnalytics();
+        
+        // Initialize charts
+        initializeTimeSeriesChart();
+        initializeComparisonChart();
+        loadTopRegions();
+        loadPerformanceTargets();
+        loadPredictiveInsights();
+    });
+    
+    let timeSeriesChart = null;
+    let comparisonChart = null;
+    let currentTimeRange = '30d';
+    let currentChartType = 'line';
+    
+    function updateAnalytics() {
+        // Fetch updated analytics based on filters
+        const filters = getCurrentFilters();
+        
+        fetch(`/api/analytics/advanced?${new URLSearchParams(filters)}`)
+            .then(response => response.json())
+            .then(data => {
+                updateMetrics(data.metrics);
+                updateTimeSeriesChart(data.timeSeries);
+                updateComparisonChart(data.comparison);
+            });
+    }
+    
+    function getCurrentFilters() {
+        return {
+            scope: document.getElementById('scope-select').value,
+            machineTypes: $('#machine-type-select').val(),
+            metric: document.getElementById('metric-select').value,
+            compare: document.getElementById('compare-select').value,
+            state: document.getElementById('state-filter').value,
+            district: document.getElementById('district-filter').value,
+            timeRange: currentTimeRange
+        };
+    }
+    
+    function updateMetrics(metrics) {
+        // Update metric cards
+        document.getElementById('metric-utilization').textContent = metrics.utilization + '%';
+        document.getElementById('metric-hours').textContent = metrics.hours.toLocaleString();
+        document.getElementById('metric-bookings').textContent = metrics.bookings.toLocaleString();
+        document.getElementById('metric-revenue').textContent = '₹' + metrics.revenue.toLocaleString();
+        
+        // Update trends
+        updateTrendBadge('utilization-trend', metrics.utilizationTrend);
+        updateTrendBadge('hours-trend', metrics.hoursTrend);
+        updateTrendBadge('bookings-trend', metrics.bookingsTrend);
+        updateTrendBadge('revenue-trend', metrics.revenueTrend);
+    }
+    
+    function updateTrendBadge(elementId, trend) {
+        const element = document.getElementById(elementId);
+        const trendValue = parseFloat(trend);
+        
+        element.className = 'trend-badge ';
+        if (trendValue > 0) {
+            element.className += 'trend-up';
+            element.innerHTML = `<i class="fas fa-arrow-up me-1"></i>+${Math.abs(trendValue)}%`;
+        } else if (trendValue < 0) {
+            element.className += 'trend-down';
+            element.innerHTML = `<i class="fas fa-arrow-down me-1"></i>-${Math.abs(trendValue)}%`;
+        } else {
+            element.className += 'trend-neutral';
+            element.innerHTML = `<i class="fas fa-minus me-1"></i>0.0%`;
+        }
+    }
+    
+    function initializeTimeSeriesChart() {
+        const ctx = document.getElementById('timeSeriesChart').getContext('2d');
+        timeSeriesChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: []
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0,0,0,0.05)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    function updateTimeSeriesChart(data) {
+        if (timeSeriesChart) {
+            timeSeriesChart.data.labels = data.labels;
+            timeSeriesChart.data.datasets = data.datasets;
+            timeSeriesChart.type = currentChartType;
+            timeSeriesChart.update();
+        }
+    }
+    
+    function setChartType(type) {
+        currentChartType = type;
+        updateAnalytics();
+        
+        // Update button states
+        document.querySelectorAll('.btn-group .btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+    }
+    
+    function setTimeRange(range) {
+        currentTimeRange = range;
+        updateAnalytics();
+    }
+    
+    function applyCustomRange() {
+        const startDate = document.getElementById('customStartDate').value;
+        const endDate = document.getElementById('customEndDate').value;
+        
+        if (startDate && endDate) {
+            currentTimeRange = `custom:${startDate}:${endDate}`;
+            updateAnalytics();
+            $('#customRangeModal').modal('hide');
+        }
+    }
+    
+    function updateDistricts() {
+        const state = document.getElementById('state-filter').value;
+        const districtSelect = document.getElementById('district-filter');
+        
+        if (state) {
+            districtSelect.disabled = false;
+            fetch(`/api/states/${state}/districts`)
+                .then(response => response.json())
+                .then(districts => {
+                    districtSelect.innerHTML = '<option value="">All Districts</option>' +
+                        districts.map(d => `<option value="${d}">${d}</option>`).join('');
+                });
+        } else {
+            districtSelect.disabled = true;
+            districtSelect.innerHTML = '<option value="">All Districts</option>';
+        }
+        updateAnalytics();
+    }
+    
+    function resetFilters() {
+        document.getElementById('scope-select').value = 'national';
+        $('#machine-type-select').val(['all']).trigger('change');
+        document.getElementById('metric-select').value = 'utilization';
+        document.getElementById('compare-select').value = 'none';
+        document.getElementById('state-filter').value = '';
+        document.getElementById('district-filter').disabled = true;
+        document.getElementById('district-filter').innerHTML = '<option value="">All Districts</option>';
+        currentTimeRange = '30d';
+        currentChartType = 'line';
+        
+        updateAnalytics();
+    }
+    
+    function exportAnalytics() {
+        // Implement export functionality
+        const filters = getCurrentFilters();
+        alert(`Exporting analytics with filters: ${JSON.stringify(filters)}`);
+    }
+    
+    async function loadTopRegions() {
+        const response = await fetch('/api/analytics/top-regions');
+        const regions = await response.json();
+        
+        const container = document.getElementById('top-regions-list');
+        container.innerHTML = regions.map((region, index) => `
+            <div class="list-group-item region-card ${index === 0 ? 'active' : ''}" 
+                 onclick="drillDownRegion('${region.id}')">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-bold">${region.name}</div>
+                        <div class="small text-muted">${region.type}</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold text-primary">${region.value}</div>
+                        <div class="small">
+                            <span class="trend-badge ${region.trend > 0 ? 'trend-up' : 'trend-down'}">
+                                <i class="fas fa-arrow-${region.trend > 0 ? 'up' : 'down'} me-1"></i>
+                                ${Math.abs(region.trend)}%
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <div class="comparison-bar">
+                        <div class="comparison-fill bg-primary" style="width: ${region.percentage}%"></div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    function drillDownRegion(regionId) {
+        // Implement drill-down functionality
+        console.log('Drilling down to region:', regionId);
+    }
+    
+    async function loadPerformanceTargets() {
+        const response = await fetch('/api/analytics/targets');
+        const targets = await response.json();
+        
+        const container = document.getElementById('targets-container');
+        container.innerHTML = targets.map(target => `
+            <div class="mb-4">
+                <div class="d-flex justify-content-between mb-1">
+                    <span>${target.metric}</span>
+                    <span class="fw-bold">${target.current} / ${target.target}</span>
+                </div>
+                <div class="progress" style="height: 10px;">
+                    <div class="progress-bar ${target.achieved ? 'bg-success' : 'bg-warning'}" 
+                         style="width: ${target.percentage}%">
+                    </div>
+                </div>
+                <div class="small text-muted mt-1">
+                    ${target.achieved ? 'Target achieved' : `${(target.target - target.current)} remaining`}
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    async function loadPredictiveInsights() {
+        const response = await fetch('/api/analytics/insights');
+        const insights = await response.json();
+        
+        const container = document.getElementById('predictive-insights');
+        container.innerHTML = insights.map(insight => `
+            <div class="col-md-4 mb-3">
+                <div class="card border-0 h-100 ${insight.priority === 'high' ? 'border-danger' : 'border-info'}">
+                    <div class="card-body">
+                        <div class="d-flex align-items-start mb-3">
+                            <div class="avatar-sm ${insight.type}-bg rounded-circle d-flex align-items-center justify-content-center me-3">
+                                <i class="fas fa-${insight.icon}"></i>
+                            </div>
+                            <div>
+                                <h6 class="mb-1">${insight.title}</h6>
+                                <div class="small text-muted">${insight.subtitle}</div>
+                            </div>
+                        </div>
+                        <p class="small mb-3">${insight.description}</p>
+                        <div class="d-flex justify-content-between">
+                            <span class="badge bg-${insight.priority === 'high' ? 'danger' : 'warning'}">
+                                ${insight.priority} priority
+                            </span>
+                            <a href="#" class="small">View details <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+</script>
 {% endblock %}

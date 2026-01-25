@@ -1,53 +1,100 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="container mt-4">
-    <div class="card" style="max-width: 600px; margin: 0 auto;">
-        <div class="card-header">
-            <h2>{{ action }} Machine</h2>
-        </div>
-        <div class="card-body">
-            <form method="POST">
-                {% if action == 'Add' %}
-                    <div class="form-group">
-                        <label for="machine_code" class="form-label">Machine Code (Unique ID)</label>
-                        <input type="text" name="machine_code" id="machine_code" class="form-control" required placeholder="e.g. HR-05-CRM-001">
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-lg">
+                <div class="card-header bg-white border-0 pt-4 pb-0 px-4">
+                    <div class="d-flex align-items-center">
+                        <div class="avatar-sm bg-primary bg-opacity-10 text-primary rounded-circle me-3">
+                            <i class="fas fa-{{ 'plus' if action == 'Add' else 'edit' }}"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0 fw-bold">{{ action }} Machine</h4>
+                            <p class="text-muted small mb-0">Enter machine details to update your inventory</p>
+                        </div>
                     </div>
-                {% else %}
-                    <div class="form-group">
-                        <label class="form-label">Machine Code</label>
-                        <input type="text" value="{{ machine.machine_code }}" class="form-control" disabled style="background-color: var(--bg-color);">
-                    </div>
-                {% endif %}
-
-                <div class="form-group">
-                    <label for="machine_name" class="form-label">Machine Name</label>
-                    <input type="text" name="machine_name" id="machine_name" class="form-control" required value="{{ machine.machine_name if machine }}" placeholder="e.g. Happy Seeder">
                 </div>
+                <div class="card-body p-4">
+                    <form method="POST">
+                        <div class="row g-3">
+                            <!-- Machine ID Section -->
+                            <div class="col-12">
+                                <h6 class="text-uppercase text-muted small fw-bold mb-3 border-bottom pb-2">Identification</h6>
+                            </div>
+                            
+                            <div class="col-md-12">
+                                <label for="machine_code" class="form-label fw-medium">Machine Code (Unique ID)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0">
+                                        <i class="fas fa-fingerprint text-muted"></i>
+                                    </span>
+                                    {% if action == 'Add' %}
+                                        <input type="text" name="machine_code" id="machine_code" class="form-control border-start-0 bg-white" required placeholder="e.g. HR-05-CRM-001">
+                                    {% else %}
+                                        <input type="text" value="{{ machine.machine_code }}" class="form-control border-start-0 bg-light" disabled>
+                                    {% endif %}
+                                </div>
+                                <div class="form-text">This code uniquely identifies the machine in the system.</div>
+                            </div>
 
-                <div class="form-group">
-                    <label for="machine_type" class="form-label">Machine Type</label>
-                    <select name="machine_type" id="machine_type" class="form-control" required>
-                        <option value="">Select Type</option>
-                        <option value="Happy Seeder" {% if machine and machine.machine_type == 'Happy Seeder' %}selected{% endif %}>Happy Seeder</option>
-                        <option value="Super Seeder" {% if machine and machine.machine_type == 'Super Seeder' %}selected{% endif %}>Super Seeder</option>
-                        <option value="Zero Till Drill" {% if machine and machine.machine_type == 'Zero Till Drill' %}selected{% endif %}>Zero Till Drill</option>
-                        <option value="Rotavator" {% if machine and machine.machine_type == 'Rotavator' %}selected{% endif %}>Rotavator</option>
-                        <option value="Mulcher" {% if machine and machine.machine_type == 'Mulcher' %}selected{% endif %}>Mulcher</option>
-                        <option value="Baler" {% if machine and machine.machine_type == 'Baler' %}selected{% endif %}>Baler</option>
-                    </select>
-                </div>
+                            <!-- Details Section -->
+                            <div class="col-12 mt-4">
+                                <h6 class="text-uppercase text-muted small fw-bold mb-3 border-bottom pb-2">Technical Details</h6>
+                            </div>
 
-                <div class="form-group">
-                    <label for="purchase_year" class="form-label">Purchase Year</label>
-                    <input type="number" name="purchase_year" id="purchase_year" class="form-control" required value="{{ machine.purchase_year if machine }}" min="2010" max="2026">
-                </div>
+                            <div class="col-md-6">
+                                <label for="machine_name" class="form-label fw-medium">Machine Name</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0">
+                                        <i class="fas fa-tag text-muted"></i>
+                                    </span>
+                                    <input type="text" name="machine_name" id="machine_name" class="form-control border-start-0" required value="{{ machine.machine_name if machine }}" placeholder="e.g. Happy Seeder 2024">
+                                </div>
+                            </div>
 
-                <div class="mt-4" style="display: flex; gap: 1rem;">
-                    <button type="submit" class="btn btn-primary">{{ action }} Machine</button>
-                    <a href="{{ url_for('chc.dashboard') }}" class="btn btn-secondary">Cancel</a>
+                            <div class="col-md-6">
+                                <label for="machine_type" class="form-label fw-medium">Machine Type</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0">
+                                        <i class="fas fa-cogs text-muted"></i>
+                                    </span>
+                                    <select name="machine_type" id="machine_type" class="form-select border-start-0" required>
+                                        <option value="">Select Category</option>
+                                        {% set types = ['Happy Seeder', 'Super Seeder', 'Zero Till Drill', 'Rotavator', 'Mulcher', 'Baler'] %}
+                                        {% for type in types %}
+                                            <option value="{{ type }}" {% if machine and machine.machine_type == type %}selected{% endif %}>{{ type }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="purchase_year" class="form-label fw-medium">Purchase Year</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0">
+                                        <i class="fas fa-calendar-alt text-muted"></i>
+                                    </span>
+                                    <input type="number" name="purchase_year" id="purchase_year" class="form-control border-start-0" required value="{{ machine.purchase_year if machine }}" min="2010" max="2026">
+                                </div>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="col-12 mt-5">
+                                <div class="d-flex gap-3">
+                                    <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                                        <i class="fas fa-save me-2"></i>{{ action }} Machine
+                                    </button>
+                                    <a href="{{ url_for('chc.dashboard') }}" class="btn btn-light px-4 border">
+                                        Cancel
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
                 </div>
-            </form>
+            </div>
         </div>
     </div>
 </div>

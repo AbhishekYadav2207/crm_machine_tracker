@@ -1,31 +1,67 @@
 {% extends "base.html" %}
 
+{% block title %}Login - S.M.A.R.T. Platform{% endblock %}
+
+{% block body_class %}bg-gradient-primary min-vh-100 d-flex align-items-center justify-content-center{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-    <div class="card" style="max-width: 400px; margin: 2rem auto;">
-        <div class="card-header text-center">
-            <h2>Login</h2>
-            <p class="text-muted" style="font-size: 0.9rem; font-weight: normal;">CHC & Govt Admin Access Only</p>
-        </div>
-        <div class="card-body">
-            <form method="POST">
-                <div class="form-group">
-                    <label for="username" class="form-label">Username</label>
-                    <input type="text" name="username" id="username" class="form-control" required autofocus>
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-5 col-lg-4">
+            <div class="card glass-card shadow-lg border-0 animate-fade-in">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <div class="avatar-lg bg-white bg-opacity-25 text-white mx-auto mb-3 shadow-sm">
+                            <i class="fas fa-tractor fa-2x"></i>
+                        </div>
+                        <h2 class="fw-bold text-gray-800">Welcome Back</h2>
+                        <p class="text-muted small">Enter your credentials to access the dashboard</p>
+                    </div>
+
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label for="username" class="form-label text-muted small fw-bold">USERNAME</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 text-muted">
+                                    <i class="fas fa-user"></i>
+                                </span>
+                                <input type="text" name="username" id="username" class="form-control border-start-0 ps-0 bg-light" placeholder="admin" required autofocus>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="password" class="form-label text-muted small fw-bold">PASSWORD</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 text-muted">
+                                    <i class="fas fa-lock"></i>
+                                </span>
+                                <input type="password" name="password" id="password" class="form-control border-start-0 ps-0 bg-light" placeholder="••••••••" required>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" id="remember" name="remember">
+                                <label class="form-check-label text-muted small" for="remember">Remember me</label>
+                            </div>
+                            <a href="#" class="text-primary small text-decoration-none">Forgot password?</a>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg shadow-sm">
+                                <i class="fas fa-sign-in-alt me-2"></i>Sign In
+                            </button>
+                        </div>
+                    </form>
                 </div>
-                <div class="form-group">
-                    <label for="password" class="form-label">Password</label>
-                    <input type="password" name="password" id="password" class="form-control" required>
+                <div class="card-footer bg-light bg-opacity-50 border-0 text-center py-3">
+                    <small class="text-muted">Need an account? <a href="#" class="text-primary fw-bold text-decoration-none">Contact Admin</a></small>
                 </div>
-                <div class="form-check mb-3">
-                    <input type="checkbox" class="form-check-input" id="remember" name="remember">
-                    <label class="form-check-label" for="remember">Remember me for 7 days</label>
-                </div>
-                <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In</button>
-            </form>
-        </div>
-        <div class="card-footer text-center">
-            <small class="text-muted">For security reasons, please log out when finished.</small>
+            </div>
+            
+            <div class="text-center mt-4 text-white-50 small animate-slide-in">
+                &copy; 2024 S.M.A.R.T. Agricultural Platform
+            </div>
         </div>
     </div>
 </div>

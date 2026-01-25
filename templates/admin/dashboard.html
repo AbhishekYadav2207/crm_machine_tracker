@@ -1,177 +1,403 @@
+<!-- templates/admin/dashboard.html -->
 {% extends "base.html" %}
 
+{% block title %}Command Center - S.M.A.R.T. Platform{% endblock %}
+
+{% block head_extra %}
+<style>
+    .stat-card {
+        transition: transform 0.2s, box-shadow 0.2s;
+        border: none;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1) !important;
+    }
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+    }
+    .map-container {
+        height: 400px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 12px;
+        overflow: hidden;
+        position: relative;
+    }
+    .heatmap-point {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.8);
+        position: absolute;
+        transform: translate(-50%, -50%);
+        animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+        0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        100% { transform: translate(-50%, -50%) scale(3); opacity: 0; }
+    }
+    .trend-indicator {
+        font-size: 12px;
+        padding: 2px 8px;
+        border-radius: 10px;
+    }
+    .activity-timeline {
+        position: relative;
+        padding-left: 30px;
+    }
+    .activity-timeline::before {
+        content: '';
+        position: absolute;
+        left: 15px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #e9ecef;
+    }
+    .timeline-dot {
+        position: absolute;
+        left: 10px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        z-index: 1;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="row mb-4">
-    <div class="col-md-12 text-center">
-        <h1 class="display-4 text-primary fw-bold">Command Center</h1>
-        <p class="lead text-muted">Government Administration Dashboard</p>
-    </div>
-</div>
-
-<!-- Quick Actions / Navigation -->
-<div class="row mb-4">
-    <div class="col-md-4">
-        <a href="{{ url_for('admin.regional_analytics') }}" class="text-decoration-none">
-            <div class="card h-100 border-primary shadow-sm hover-shadow">
-                <div class="card-body text-center">
-                    <i class="fas fa-map-marked-alt fa-3x text-primary mb-3"></i>
-                    <h5 class="card-title">Regional Analytics</h5>
-                    <p class="card-text text-muted">Compare District and State performance.</p>
-                </div>
-            </div>
-        </a>
-    </div>
-    <div class="col-md-4">
-        <a href="{{ url_for('admin.machine_analytics') }}" class="text-decoration-none">
-            <div class="card h-100 border-success shadow-sm hover-shadow">
-                <div class="card-body text-center">
-                    <i class="fas fa-tractor fa-3x text-success mb-3"></i>
-                    <h5 class="card-title">Machine Insights</h5>
-                    <p class="card-text text-muted">Utilization, types, and maintenance status.</p>
-                </div>
-            </div>
-        </a>
-    </div>
-    <div class="col-md-4">
-        <div class="card h-100 border-info shadow-sm">
-            <div class="card-body text-center">
-                <h5 class="card-title text-info">Quick Stats</h5>
-                <hr>
-                <div class="d-flex justify-content-between">
-                    <span>Active Machines:</span>
-                    <span class="fw-bold text-success">{{ active_machines }}</span>
-                </div>
-                <div class="d-flex justify-content-between mt-2">
-                    <span>In Maintenance:</span>
-                    <span class="fw-bold text-danger">{{ maintenance_machines }}</span>
-                </div>
-            </div>
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 fw-bold text-primary mb-1">
+                <i class="fas fa-chart-network me-2"></i>Command Center
+            </h1>
+            <p class="text-muted mb-0">Real-time monitoring & predictive analytics dashboard</p>
         </div>
-    </div>
-</div>
-
-<!-- Key Performance Indicators -->
-<div class="row mb-4">
-    <div class="col-md-3">
-        <div class="card bg-primary text-white shadow">
-            <div class="card-body">
-                <h6 class="card-title text-uppercase">Total CHCs</h6>
-                <h2 class="display-6">{{ total_chcs }}</h2>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card bg-success text-white shadow">
-            <div class="card-body">
-                <h6 class="card-title text-uppercase">Total Machines</h6>
-                <h2 class="display-6">{{ total_machines }}</h2>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card bg-warning text-dark shadow">
-            <div class="card-body">
-                <h6 class="card-title text-uppercase">Total Bookings</h6>
-                <h2 class="display-6">{{ total_bookings }}</h2>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card bg-info text-white shadow">
-            <div class="card-body">
-                <h6 class="card-title text-uppercase">Total Usage Hours</h6>
-                <h2 class="display-6">{{ total_usage_hours }}</h2>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Usage Trend Chart & Recent Activity -->
-<div class="row">
-    <div class="col-md-8">
-        <div class="card shadow mb-4">
-            <div class="card-header bg-white">
-                <h5 class="m-0 font-weight-bold text-primary">Daily Usage Trend (Last 7 Days)</h5>
-            </div>
-            <div class="card-body">
-                <canvas id="trendChart"></canvas>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card shadow mb-4">
-            <div class="card-header bg-white">
-                <h5 class="m-0 font-weight-bold text-secondary">Recent Activity</h5>
-            </div>
-            <div class="card-body p-0">
-                <ul class="list-group list-group-flush">
-                    {% for usage in recent_activity %}
-                    <li class="list-group-item">
-                        <small class="text-muted d-block">{{ usage.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
-                        <strong>{{ usage.farmer_name }}</strong> used 
-                        <span class="text-primary">{{ usage.machine.machine_name }}</span>
-                        for {{ usage.total_usage_hours }} hrs.
-                    </li>
-                    {% endfor %}
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-primary" onclick="refreshDashboard()">
+                <i class="fas fa-sync-alt me-1"></i> Refresh
+            </button>
+            <div class="dropdown">
+                <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="fas fa-download me-1"></i> Export
+                </button>
+                <ul class="dropdown-menu">
+                    <li><a class="dropdown-item" href="#" onclick="exportData('pdf')"><i class="fas fa-file-pdf me-2"></i>PDF Report</a></li>
+                    <li><a class="dropdown-item" href="#" onclick="exportData('excel')"><i class="fas fa-file-excel me-2"></i>Excel Data</a></li>
                 </ul>
             </div>
         </div>
     </div>
+
+    <!-- KPI Cards -->
+    <div class="row mb-4" id="kpi-container">
+        <!-- KPIs loaded via AJAX -->
+        <div class="col-md-3">
+            <div class="stat-card card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="text-muted small mb-1">Total CHCs</div>
+                            <div class="h3 fw-bold text-primary" id="kpi-chcs">--</div>
+                            <div class="small">
+                                <span class="text-success" id="kpi-chcs-change">--</span>
+                                <span class="text-muted">from last month</span>
+                            </div>
+                        </div>
+                        <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                            <i class="fas fa-warehouse"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Other KPI cards... -->
+    </div>
+
+    <!-- Main Analytics Grid -->
+    <div class="row mb-4">
+        <!-- Regional Heat Map -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-map-marked-alt text-warning me-2"></i>
+                        Regional Utilization Heatmap
+                    </h5>
+                    <div class="small text-muted">Real-time machine usage across states</div>
+                </div>
+                <div class="card-body">
+                    <div class="map-container" id="heatmap-container">
+                        <!-- Interactive map will be rendered here -->
+                        <div class="h-100 d-flex align-items-center justify-content-center">
+                            <div class="text-center text-white">
+                                <i class="fas fa-map fa-3x mb-3 opacity-50"></i>
+                                <h4>Interactive Heat Map</h4>
+                                <p class="opacity-75">Loading regional data...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Real-time Activity Stream -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt text-success me-2"></i>
+                        Live Activity Stream
+                    </h5>
+                    <div class="small text-muted">Real-time system events</div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush" id="activity-stream">
+                        <!-- Activities loaded via AJAX -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Advanced Analytics Charts -->
+    <div class="row mb-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line text-info me-2"></i>
+                        Utilization Trend Analysis
+                    </h5>
+                    <select class="form-select form-select-sm w-auto d-inline-block ms-2" id="trend-period">
+                        <option value="7d">Last 7 Days</option>
+                        <option value="30d" selected>Last 30 Days</option>
+                        <option value="90d">Last Quarter</option>
+                    </select>
+                </div>
+                <div class="card-body">
+                    <canvas id="trendChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie text-danger me-2"></i>
+                        Machine Status Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-7">
+                            <canvas id="statusChart" height="200"></canvas>
+                        </div>
+                        <div class="col-5">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="bg-success rounded-circle me-2" style="width: 12px; height: 12px;"></div>
+                                <div class="flex-grow-1">Operational</div>
+                                <div class="fw-bold" id="status-operational">--</div>
+                            </div>
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="bg-warning rounded-circle me-2" style="width: 12px; height: 12px;"></div>
+                                <div class="flex-grow-1">In Use</div>
+                                <div class="fw-bold" id="status-inuse">--</div>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <div class="bg-danger rounded-circle me-2" style="width: 12px; height: 12px;"></div>
+                                <div class="flex-grow-1">Maintenance</div>
+                                <div class="fw-bold" id="status-maintenance">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Predictive Analytics & Alerts -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-robot text-purple me-2"></i>
+                        Predictive Insights & Recommendations
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row" id="predictive-insights">
+                        <!-- Predictive insights loaded via AJAX -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bell text-warning me-2"></i>
+                        Priority Alerts
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush" id="alerts-container">
+                        <!-- Alerts loaded via AJAX -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+{% endblock %}
 
+{% block scripts %}
 <script>
-    const dates = JSON.parse('{{ trend_dates | safe }}');
-    const values = JSON.parse('{{ trend_values | safe }}');
-
-    new Chart(document.getElementById('trendChart'), {
-        type: 'line',
-        data: {
-            labels: dates,
-            datasets: [{
-                label: 'Hours Used',
-                data: values,
-                borderColor: '#4e73df',
-                backgroundColor: 'rgba(78, 115, 223, 0.05)',
-                pointRadius: 3,
-                pointBackgroundColor: '#4e73df',
-                pointBorderColor: '#4e73df',
-                pointHoverRadius: 3,
-                pointHoverBackgroundColor: '#4e73df',
-                pointHoverBorderColor: '#4e73df',
-                pointHitRadius: 10,
-                pointBorderWidth: 2,
-                tension: 0.3,
-                fill: true
-            }]
-        },
-        options: {
-            maintainAspectRatio: false,
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    grid: {
-                        color: "rgb(234, 236, 244)",
-                        zeroLineColor: "rgb(234, 236, 244)",
-                        drawBorder: false,
-                        borderDash: [2],
-                        zeroLineBorderDash: [2]
+    // Initialize dashboard
+    document.addEventListener('DOMContentLoaded', function() {
+        loadDashboardData();
+        loadTrendChart();
+        loadStatusChart();
+        loadActivities();
+        loadPredictiveInsights();
+        loadAlerts();
+        
+        // Auto-refresh every 2 minutes
+        setInterval(() => {
+            loadDashboardData();
+            loadActivities();
+        }, 120000);
+    });
+    
+    function loadDashboardData() {
+        fetch('/api/stats/summary')
+            .then(response => response.json())
+            .then(data => {
+                updateKPIs(data);
+            })
+            .catch(error => console.error('Error loading dashboard data:', error));
+    }
+    
+    function updateKPIs(data) {
+        document.getElementById('kpi-chcs').textContent = data.total_chcs || '--';
+        // Update other KPIs...
+    }
+    
+    async function loadTrendChart() {
+        const response = await fetch('/api/analytics/trend?period=30d');
+        const data = await response.json();
+        
+        const ctx = document.getElementById('trendChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.labels,
+                datasets: [{
+                    label: 'Machine Utilization (Hours)',
+                    data: data.values,
+                    borderColor: '#4361ee',
+                    backgroundColor: 'rgba(67, 97, 238, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(0,0,0,0.05)' }
+                    },
+                    x: {
+                        grid: { display: false }
                     }
                 }
+            }
+        });
+    }
+    
+    async function loadStatusChart() {
+        const response = await fetch('/api/analytics/status');
+        const data = await response.json();
+        
+        const ctx = document.getElementById('statusChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: data.labels,
+                datasets: [{
+                    data: data.values,
+                    backgroundColor: ['#28a745', '#ffc107', '#dc3545']
+                }]
             },
-            plugins: {
-                legend: {
-                    display: false
+            options: {
+                responsive: true,
+                cutout: '70%',
+                plugins: {
+                    legend: { display: false }
                 }
             }
+        });
+        
+        // Update status counts
+        if (data.details) {
+            document.getElementById('status-operational').textContent = data.details.operational;
+            document.getElementById('status-inuse').textContent = data.details.inUse;
+            document.getElementById('status-maintenance').textContent = data.details.maintenance;
         }
-    });
-</script>
-
-<style>
-    .hover-shadow:hover {
-        transform: translateY(-5px);
-        transition: transform 0.2s;
-        box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
     }
-</style>
+    
+    async function loadActivities() {
+        const response = await fetch('/api/activities/recent');
+        const activities = await response.json();
+        
+        const container = document.getElementById('activity-stream');
+        container.innerHTML = activities.map(activity => `
+            <div class="list-group-item border-0 py-3">
+                <div class="d-flex">
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm ${activity.type}-bg">
+                            <i class="fas fa-${activity.icon}"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <div class="fw-bold">${activity.title}</div>
+                        <div class="text-muted small">${activity.description}</div>
+                        <div class="text-muted small mt-1">
+                            <i class="far fa-clock me-1"></i>${activity.time}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    function refreshDashboard() {
+        loadDashboardData();
+        loadTrendChart();
+        loadStatusChart();
+        loadActivities();
+    }
+    
+    function exportData(format) {
+        // Implement export functionality
+        alert(`${format.toUpperCase()} export initiated`);
+    }
+</script>
 {% endblock %}

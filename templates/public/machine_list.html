@@ -1,67 +1,127 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="container mt-4">
+<div class="container-fluid py-4">
     <div class="mb-4">
-        <a href="{{ url_for('public.chc_list') }}" class="btn btn-secondary btn-sm">&larr; Back to Listings</a>
+        <a href="{{ url_for('public.chc_list') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+            <i class="fas fa-arrow-left me-1"></i> Back to Search
+        </a>
     </div>
 
-    <div class="card mb-4">
-        <div class="card-body">
-            <h1>{{ chc.chc_name }}</h1>
-            <p class="text-muted">{{ chc.location }} - {{ chc.pincode }}</p>
-            <div class="mt-4" style="display: flex; gap: 2rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
-                <div>
-                    <strong>Admin Name</strong><br>
-                    {{ chc.admin_name }}
+    <!-- CHC Profile Card -->
+    <div class="card border-0 shadow-sm mb-4 bg-gradient-primary text-white overflow-hidden position-relative">
+        <div class="card-body p-4 p-lg-5 position-relative z-1">
+            <div class="row align-items-center">
+                <div class="col-lg-8">
+                    <h1 class="display-6 fw-bold mb-2">{{ chc.chc_name }}</h1>
+                    <p class="opacity-75 mb-4"><i class="fas fa-map-marker-alt me-2"></i>{{ chc.location }} - {{ chc.pincode }}</p>
+                    
+                    <div class="d-flex flex-wrap gap-4">
+                        <div class="d-flex align-items-center bg-white bg-opacity-10 rounded-3 px-3 py-2">
+                            <div class="me-3 opacity-75"><i class="fas fa-user-tie"></i></div>
+                            <div>
+                                <small class="text-uppercase opacity-75 d-block" style="font-size: 0.7rem;">Manager</small>
+                                <span class="fw-medium">{{ chc.admin_name }}</span>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center bg-white bg-opacity-10 rounded-3 px-3 py-2">
+                            <div class="me-3 opacity-75"><i class="fas fa-phone"></i></div>
+                            <div>
+                                <small class="text-uppercase opacity-75 d-block" style="font-size: 0.7rem;">Contact</small>
+                                <span class="fw-medium">{{ chc.contact_number }}</span>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center bg-white bg-opacity-10 rounded-3 px-3 py-2">
+                            <div class="me-3 opacity-75"><i class="fas fa-envelope"></i></div>
+                            <div>
+                                <small class="text-uppercase opacity-75 d-block" style="font-size: 0.7rem;">Email</small>
+                                <span class="fw-medium">{{ chc.email }}</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div>
-                    <strong>Contact</strong><br>
-                    {{ chc.contact_number }}
-                </div>
-                <div>
-                    <strong>Email</strong><br>
-                    {{ chc.email }}
+                <!-- Decorative Icon -->
+                <div class="col-lg-4 d-none d-lg-block text-end opacity-25">
+                    <i class="fas fa-tractor fa-8x"></i>
                 </div>
             </div>
         </div>
+        <!-- Background Pattern -->
+        <div class="position-absolute top-0 end-0 bottom-0 start-0" style="background-image: url('data:image/svg+xml,...'); opacity: 0.1;"></div>
     </div>
 
-    <h2 class="mb-4">Machine Availability</h2>
+    <h3 class="fw-bold text-dark mb-4 ps-2 border-start border-4 border-primary">Available Machines</h3>
     
     {% if machines %}
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Machine Name</th>
-                        <th>Type</th>
-                        <th>Current Status</th>
-                        <th>Last Used</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for machine in machines %}
-                        <tr>
-                            <td>{{ machine.machine_name }} <span class="text-muted" style="font-size: 0.8em;">({{ machine.machine_code }})</span></td>
-                            <td>{{ machine.machine_type }}</td>
-                            <td>
-                                <span class="badge {% if machine.status == 'Idle' %}badge-idle{% elif machine.status == 'In Use' %}badge-use{% else %}badge-maint{% endif %}">
-                                    {{ machine.status }}
-                                </span>
-                            </td>
-                            <td>{{ machine.last_used_date or 'Never' }}</td>
-                            <td>
-                                <a href="{{ url_for('public.book_machine', machine_id=machine.machine_id) }}" class="btn btn-sm btn-primary">Book Now</a>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="border-0 px-4 py-3 text-secondary text-uppercase small fw-bold">Machine</th>
+                                <th class="border-0 py-3 text-secondary text-uppercase small fw-bold">Type</th>
+                                <th class="border-0 py-3 text-secondary text-uppercase small fw-bold">Status</th>
+                                <th class="border-0 py-3 text-secondary text-uppercase small fw-bold">Last Used</th>
+                                <th class="border-0 px-4 py-3 text-end text-secondary text-uppercase small fw-bold">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for machine in machines %}
+                                <tr>
+                                    <td class="px-4 py-3">
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-sm bg-light text-primary rounded-circle me-3 flex-shrink-0">
+                                                <i class="fas fa-cogs"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold text-dark">{{ machine.machine_name }}</div>
+                                                <small class="text-muted">{{ machine.machine_code }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-3"><span class="badge bg-light text-dark border">{{ machine.machine_type }}</span></td>
+                                    <td class="py-3">
+                                        <span class="badge {% if machine.status == 'Idle' %}bg-success-subtle text-success{% elif machine.status == 'In Use' %}bg-warning-subtle text-warning{% else %}bg-danger-subtle text-danger{% endif %} rounded-pill px-3">
+                                            <i class="fas fa-circle me-1" style="font-size: 0.5rem;"></i> {{ machine.status }}
+                                        </span>
+                                    </td>
+                                    <td class="py-3 text-muted small">
+                                        {% if machine.last_used_date %}
+                                            <i class="far fa-clock me-1"></i> {{ machine.last_used_date }}
+                                        {% else %}
+                                            <span class="text-muted opacity-50">Never</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="px-4 py-3 text-end">
+                                        <a href="{{ url_for('public.book_machine', machine_id=machine.machine_id) }}" class="btn btn-sm btn-primary shadow-sm hover-scale">
+                                            Book Now
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     {% else %}
-        <p>No machines listed for this CHC yet.</p>
+        <div class="card border-0 shadow-sm text-center py-5">
+            <div class="card-body">
+                <div class="avatar-lg bg-light text-muted mx-auto mb-3">
+                    <i class="fas fa-box-open fa-2x"></i>
+                </div>
+                <h5 class="fw-bold">No Machines Available</h5>
+                <p class="text-muted">This CHC has not listed any machines yet.</p>
+            </div>
+        </div>
     {% endif %}
 </div>
+<style>
+    .hover-scale { transition: transform 0.2s; }
+    .hover-scale:hover { transform: scale(1.05); }
+    .bg-success-subtle { background-color: #d1fae5; color: #065f46; }
+    .bg-warning-subtle { background-color: #fef3c7; color: #92400e; }
+    .bg-danger-subtle { background-color: #fee2e2; color: #991b1b; }
+</style>
 {% endblock %}

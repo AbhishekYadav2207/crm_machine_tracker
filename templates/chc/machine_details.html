@@ -1,88 +1,149 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="container mt-4">
+<div class="container-fluid py-4">
     <div class="mb-4">
-        <a href="{{ url_for('chc.dashboard') }}" class="btn btn-secondary btn-sm">&larr; Back to Dashboard</a>
+        <a href="{{ url_for('chc.dashboard') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+            <i class="fas fa-arrow-left me-1"></i> Back to Dashboard
+        </a>
     </div>
 
     <!-- Header & Quick Actions -->
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem;">
-        <div>
-            <h1>{{ machine.machine_name }}</h1>
-            <p class="text-muted">{{ machine.machine_code }} | {{ machine.machine_type }}</p>
-            <span class="badge {% if machine.status == 'Idle' %}badge-idle{% elif machine.status == 'In Use' %}badge-use{% else %}badge-maint{% endif %}">
-                {{ machine.status }}
-            </span>
+    <div class="d-flex justify-content-between align-items-center mb-4 bg-white p-4 rounded-3 shadow-sm border">
+        <div class="d-flex align-items-center">
+            <div class="avatar-lg bg-primary bg-opacity-10 text-primary rounded-3 me-4 d-flex align-items-center justify-content-center">
+                <i class="fas fa-tractor fa-2x"></i>
+            </div>
+            <div>
+                <h2 class="fw-bold mb-1">{{ machine.machine_name }}</h2>
+                <div class="d-flex align-items-center text-muted">
+                    <span class="me-3"><i class="fas fa-fingerprint me-1"></i>{{ machine.machine_code }}</span>
+                    <span class="me-3"><i class="fas fa-tag me-1"></i>{{ machine.machine_type }}</span>
+                    <span class="badge {% if machine.status == 'Idle' %}bg-success-subtle text-success{% elif machine.status == 'In Use' %}bg-warning-subtle text-warning{% else %}bg-danger-subtle text-danger{% endif %} rounded-pill">
+                        {{ machine.status }}
+                    </span>
+                </div>
+            </div>
         </div>
         <div>
-            <a href="{{ url_for('chc.edit_machine', machine_id=machine.machine_id) }}" class="btn btn-primary">Edit Machine</a>
+            <a href="{{ url_for('chc.edit_machine', machine_id=machine.machine_id) }}" class="btn btn-outline-primary hover-shadow">
+                <i class="fas fa-edit me-2"></i>Edit Machine
+            </a>
+            <button class="btn btn-primary shadow-sm ms-2">
+                <i class="fas fa-calendar-alt me-2"></i>Schedule Maintenance
+            </button>
         </div>
     </div>
 
     <!-- Stats Cards -->
-    <div class="grid grid-cols-3 mb-4" style="gap: 1.5rem;">
-        <div class="card">
-            <div class="card-body">
-                <h3 class="text-primary">{{ machine.total_hours_used }} hrs</h3>
-                <p class="text-muted mb-0">Total Usage (Lifetime)</p>
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100 overflow-hidden">
+                <div class="card-body position-relative">
+                    <div class="d-flex justify-content-between align-items-start position-relative z-1">
+                        <div>
+                            <p class="text-uppercase text-muted small fw-bold mb-1">Total Usage</p>
+                            <h3 class="fw-bold text-primary mb-0">{{ machine.total_hours_used }} <small class="text-muted fs-6">hrs</small></h3>
+                        </div>
+                        <div class="avatar-sm bg-primary bg-opacity-10 text-primary rounded-circle">
+                            <i class="fas fa-history"></i>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
-        <div class="card">
-            <div class="card-body">
-                <h3 class="text-success">{{ machine.total_hours_this_month }} hrs</h3>
-                <p class="text-muted mb-0">Usage This Month</p>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100 overflow-hidden">
+                <div class="card-body position-relative">
+                    <div class="d-flex justify-content-between align-items-start position-relative z-1">
+                        <div>
+                            <p class="text-uppercase text-muted small fw-bold mb-1">This Month</p>
+                            <h3 class="fw-bold text-success mb-0">{{ machine.total_hours_this_month }} <small class="text-muted fs-6">hrs</small></h3>
+                        </div>
+                        <div class="avatar-sm bg-success bg-opacity-10 text-success rounded-circle">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
-        <div class="card">
-            <div class="card-body">
-                <h3>{{ machine.avg_monthly_usage }} hrs</h3>
-                <p class="text-muted mb-0">Avg. Monthly Usage</p>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100 overflow-hidden">
+                <div class="card-body position-relative">
+                    <div class="d-flex justify-content-between align-items-start position-relative z-1">
+                        <div>
+                            <p class="text-uppercase text-muted small fw-bold mb-1">Avg. Monthly</p>
+                            <h3 class="fw-bold text-info mb-0">{{ machine.avg_monthly_usage }} <small class="text-muted fs-6">hrs</small></h3>
+                        </div>
+                        <div class="avatar-sm bg-info bg-opacity-10 text-info rounded-circle">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
     <!-- Usage History Log -->
-    <div class="card">
-        <div class="card-header">
-            <h3>Usage History Log</h3>
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0 py-3 px-4 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0"><i class="fas fa-clipboard-list me-2 text-primary"></i>Usage History Log</h5>
+            <button class="btn btn-sm btn-light border"><i class="fas fa-download me-1"></i> Export</button>
         </div>
         <div class="card-body p-0">
             {% if logs %}
-            <div class="table-container shadow-none">
-                <table>
-                    <thead>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
                         <tr>
-                            <th>Date</th>
-                            <th>Farmer</th>
-                            <th>Hours</th>
-                            <th>Purpose</th>
-                            <th>Area (Acres)</th>
-                            <th>Remarks</th>
+                            <th class="border-0 px-4 py-3 text-secondary small fw-bold">Date</th>
+                            <th class="border-0 py-3 text-secondary small fw-bold">Farmer</th>
+                            <th class="border-0 py-3 text-secondary small fw-bold">Duration</th>
+                            <th class="border-0 py-3 text-secondary small fw-bold">Purpose</th>
+                            <th class="border-0 py-3 text-secondary small fw-bold">Area</th>
+                            <th class="border-0 px-4 py-3 text-secondary small fw-bold">Remarks</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for log in logs %}
                         <tr>
-                            <td>{{ log.usage_date }}</td>
-                            <td>
-                                {{ log.farmer_name }}<br>
-                                <small class="text-muted">{{ log.farmer_contact }}</small>
+                            <td class="px-4 py-3 text-dark fw-medium">{{ log.usage_date }}</td>
+                            <td class="py-3">
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar-sm bg-light text-muted rounded-circle me-2 flex-shrink-0" style="width: 32px; height: 32px; font-size: 0.8rem;">
+                                        <i class="fas fa-user"></i>
+                                    </div>
+                                    <div class="lh-1">
+                                        <div class="fw-medium text-dark">{{ log.farmer_name }}</div>
+                                        <small class="text-muted" style="font-size: 0.75rem;">{{ log.farmer_contact }}</small>
+                                    </div>
+                                </div>
                             </td>
-                            <td>{{ log.total_usage_hours }}</td>
-                            <td>{{ log.purpose }}</td>
-                            <td>{{ log.field_area_covered or '-' }}</td>
-                            <td>{{ log.remarks or '-' }}</td>
+                            <td class="py-3"><span class="badge bg-light text-dark border">{{ log.total_usage_hours }} hrs</span></td>
+                            <td class="py-3">{{ log.purpose }}</td>
+                            <td class="py-3">{{ log.field_area_covered or '-' }} <span class="text-muted small">acres</span></td>
+                            <td class="px-4 py-3 text-muted small">{{ log.remarks or '-' }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
             {% else %}
-                <div class="p-4 text-center text-muted">No usage history recorded yet.</div>
+                <div class="p-5 text-center">
+                    <div class="avatar-lg bg-light text-muted mx-auto mb-3">
+                        <i class="far fa-clipboard fa-2x"></i>
+                    </div>
+                    <p class="text-muted mb-0">No usage history recorded yet.</p>
+                </div>
             {% endif %}
         </div>
     </div>
 
 </div>
+<style>
+    .hover-shadow:hover { box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .bg-success-subtle { background-color: #d1fae5; color: #065f46; }
+    .bg-warning-subtle { background-color: #fef3c7; color: #92400e; }
+    .bg-danger-subtle { background-color: #fee2e2; color: #991b1b; }
+</style>
 {% endblock %}

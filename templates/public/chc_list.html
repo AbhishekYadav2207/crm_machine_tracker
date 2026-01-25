@@ -1,38 +1,109 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="container mt-4">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-        <h2>Search Results {% if query %}for "{{ query }}"{% endif %}</h2>
-        <a href="{{ url_for('public.index') }}" class="btn btn-secondary btn-sm">New Search</a>
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 fw-bold text-primary mb-1">
+                <i class="fas fa-search-location me-2"></i>Search Results
+            </h1>
+            <p class="text-muted mb-0">
+                {% if query %}
+                    Found {{ chcs|length }} results for "{{ query }}"
+                {% else %}
+                    Showing all registered Custom Hiring Centres
+                {% endif %}
+            </p>
+        </div>
+        <a href="{{ url_for('public.index') }}" class="btn btn-outline-primary shadow-sm">
+            <i class="fas fa-search-minus me-1"></i> New Search
+        </a>
     </div>
 
     {% if chcs %}
-        <div class="grid grid-cols-2">
+        <div class="row g-4">
             {% for chc in chcs %}
-                <div class="card">
-                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-                        <span>{{ chc.chc_name }}</span>
-                        <span class="badge" style="background: #e5e7eb; color: #374151;">{{ chc.total_machines }} Machines</span>
-                    </div>
-                    <div class="card-body">
-                        <p><strong>Location:</strong> {{ chc.location }}</p>
-                        <p><strong>Pincode:</strong> {{ chc.pincode }}</p>
-                        <p><strong>Contact:</strong> {{ chc.admin_name }} ({{ chc.contact_number }})</p>
-                        <div class="mt-4">
-                            <a href="{{ url_for('public.machine_list', chc_id=chc.chc_id) }}" class="btn btn-primary btn-sm">View Availability</a>
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 border-0 shadow-sm hover-elevate transition-all">
+                        <div class="card-header bg-white border-0 pt-4 pb-0 d-flex justify-content-between align-items-start">
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-sm bg-primary bg-opacity-10 text-primary rounded-circle me-3">
+                                    <i class="fas fa-warehouse"></i>
+                                </div>
+                                <div>
+                                    <h5 class="fw-bold text-dark mb-0">{{ chc.chc_name }}</h5>
+                                    <small class="text-muted"><i class="fas fa-map-marker-alt me-1"></i>{{ chc.location }}</small>
+                                </div>
+                            </div>
+                            <span class="badge bg-light text-primary border border-primary border-opacity-10 rounded-pill px-3">
+                                {{ chc.total_machines }} Machines
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex align-items-center mb-3 p-2 bg-light rounded-3">
+                                <div class="me-3 text-center" style="min-width: 40px;">
+                                    <i class="fas fa-phone-alt text-secondary"></i>
+                                </div>
+                                <div>
+                                    <div class="text-xs text-muted text-uppercase fw-bold">Contact Person</div>
+                                    <div class="fw-medium text-dark">{{ chc.admin_name }}</div>
+                                    <div class="small text-muted">{{ chc.contact_number }}</div>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center p-2 bg-light rounded-3">
+                                <div class="me-3 text-center" style="min-width: 40px;">
+                                    <i class="fas fa-map-pin text-danger"></i>
+                                </div>
+                                <div>
+                                    <div class="text-xs text-muted text-uppercase fw-bold">Pincode</div>
+                                    <div class="fw-medium text-dark">{{ chc.pincode }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white border-0 pb-4 pt-0">
+                            <a href="{{ url_for('public.machine_list', chc_id=chc.chc_id) }}" class="btn btn-primary w-100 shadow-sm group-hover-btn">
+                                View Availability <i class="fas fa-arrow-right ms-2 group-hover-move"></i>
+                            </a>
                         </div>
                     </div>
                 </div>
             {% endfor %}
         </div>
     {% else %}
-        <div class="card">
-            <div class="card-body text-center">
-                <p>No Custom Hiring Centres found matching your criteria.</p>
-                <a href="{{ url_for('public.index') }}" class="btn btn-primary mt-4">Go Back Home</a>
+        <div class="row justify-content-center mt-5">
+            <div class="col-md-6 col-lg-5">
+                <div class="card border-0 shadow-sm text-center py-5">
+                    <div class="card-body">
+                        <div class="avatar-lg bg-light text-muted mx-auto mb-4">
+                            <i class="fas fa-search fa-2x"></i>
+                        </div>
+                        <h3 class="fw-bold text-dark">No Results Found</h3>
+                        <p class="text-muted mb-4">We couldn't find any Custom Hiring Centres matching your criteria. Try adjusting your search filters.</p>
+                        <a href="{{ url_for('public.index') }}" class="btn btn-primary px-4">
+                            Go Back Home
+                        </a>
+                    </div>
+                </div>
             </div>
         </div>
     {% endif %}
 </div>
+<style>
+    .hover-elevate:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.05) !important;
+    }
+    .transition-all {
+        transition: all 0.3s ease;
+    }
+    .text-xs {
+        font-size: 0.75rem;
+    }
+    .group-hover-btn:hover .group-hover-move {
+        transform: translateX(3px);
+    }
+    .group-hover-move {
+        transition: transform 0.2s ease;
+    }
+</style>
 {% endblock %}

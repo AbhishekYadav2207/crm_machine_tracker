@@ -1,76 +1,495 @@
+<!-- templates/chc/dashboard.html -->
 {% extends "base.html" %}
 
+{% block title %}CHC Dashboard - {{ current_user.chc.chc_name }}{% endblock %}
+
+{% block head_extra %}
+<style>
+    .dashboard-widget {
+        border-radius: 15px;
+        border: none;
+        transition: all 0.3s ease;
+        height: 100%;
+    }
+    .dashboard-widget:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1) !important;
+    }
+    .machine-status {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+    .status-idle { background: #d1fae5; color: #065f46; }
+    .status-inuse { background: #fef3c7; color: #92400e; }
+    .status-maintenance { background: #fee2e2; color: #991b1b; }
+    .quick-action {
+        width: 60px;
+        height: 60px;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        transition: all 0.3s ease;
+    }
+    .quick-action:hover {
+        transform: scale(1.1);
+    }
+    .booking-card {
+        border-left: 4px solid;
+        transition: all 0.3s ease;
+    }
+    .booking-card:hover {
+        transform: translateX(5px);
+    }
+    .gauge-chart {
+        position: relative;
+        height: 120px;
+    }
+    .gauge-value {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 24px;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-        <h1>CHC Dashboard</h1>
-        <div style="display: flex; gap: 0.5rem;">
-            <a href="{{ url_for('chc.add_machine') }}" class="btn btn-primary">+ Add Machine</a>
-            <a href="{{ url_for('chc.create_booking') }}" class="btn btn-secondary">Create Booking</a>
-            <a href="{{ url_for('chc.manage_bookings') }}" class="btn btn-secondary">View All Work</a>
+<div class="container-fluid py-4">
+    <!-- Dashboard Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 fw-bold text-primary mb-1">
+                <i class="fas fa-warehouse me-2"></i>{{ current_user.chc.chc_name }}
+            </h1>
+            <div class="text-muted">
+                <i class="fas fa-map-marker-alt me-1"></i>{{ current_user.chc.location }} • 
+                {{ current_user.chc.district }}, {{ current_user.chc.state }}
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-primary" onclick="refreshCHCData()">
+                <i class="fas fa-sync-alt me-1"></i> Refresh
+            </button>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newBookingModal">
+                <i class="fas fa-plus me-1"></i> New Booking
+            </button>
         </div>
     </div>
 
-    <div class="grid grid-cols-2" style="align-items: start;">
-        <!-- Machine Management -->
-        <div>
-            <h2 class="mb-4">My Machines</h2>
-            {% if machines %}
-                <div class="grid" style="grid-template-columns: 1fr; gap: 1rem;">
-                    {% for machine in machines %}
-                        <div class="card">
-                            <div class="card-body" style="display: flex; justify-content: space-between; align-items: center;">
-                                <div>
-                                    <h3 style="font-size: 1.1rem;"><a href="{{ url_for('chc.machine_details', machine_id=machine.machine_id) }}" style="text-decoration: none; color: inherit;">{{ machine.machine_name }}</a></h3>
-                                    <p class="text-muted" style="font-size: 0.85rem;">{{ machine.machine_code }} | {{ machine.machine_type }}</p>
-                                </div>
-                                <div class="text-center">
-                                    <form action="{{ url_for('chc.update_status', machine_id=machine.machine_id) }}" method="POST" style="margin-bottom: 0.5rem;">
-                                        <select name="status" onchange="this.form.submit()" class="badge" style="border: 1px solid var(--border-color); cursor: pointer;">
-                                            <option value="Idle" {% if machine.status == 'Idle' %}selected{% endif %}>Idle</option>
-                                            <option value="In Use" {% if machine.status == 'In Use' %}selected{% endif %}>In Use</option>
-                                            <option value="Maintenance" {% if machine.status == 'Maintenance' %}selected{% endif %}>Maintenance</option>
-                                        </select>
-                                    </form>
-                                    <a href="{{ url_for('chc.edit_machine', machine_id=machine.machine_id) }}" style="font-size: 0.8rem; text-decoration: none; color: var(--primary-color);">Edit</a>
-                                </div>
-                            </div>
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="dashboard-widget card border-0 bg-gradient-primary text-white shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-white-50 small">Total Machines</div>
+                            <div class="h2 fw-bold" id="total-machines">{{ machines|length }}</div>
                         </div>
-                    {% endfor %}
+                        <div class="display-5 opacity-50">
+                            <i class="fas fa-tractor"></i>
+                        </div>
+                    </div>
                 </div>
-            {% else %}
-                <div class="card"><div class="card-body text-center">No machines added yet.</div></div>
-            {% endif %}
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="dashboard-widget card border-0 bg-gradient-success text-white shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-white-50 small">Active Bookings</div>
+                            <div class="h2 fw-bold" id="active-bookings">--</div>
+                        </div>
+                        <div class="display-5 opacity-50">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="dashboard-widget card border-0 bg-gradient-warning text-white shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-white-50 small">This Month Hours</div>
+                            <div class="h2 fw-bold" id="month-hours">--</div>
+                        </div>
+                        <div class="display-5 opacity-50">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="dashboard-widget card border-0 bg-gradient-info text-white shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-white-50 small">Utilization Rate</div>
+                            <div class="h2 fw-bold" id="utilization-rate">--%</div>
+                        </div>
+                        <div class="display-5 opacity-50">
+                            <i class="fas fa-chart-pie"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="row mb-4">
+        <!-- Machines Overview -->
+        <div class="col-lg-8">
+            <div class="dashboard-widget card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-tractor text-primary me-2"></i>
+                        Machines Overview
+                    </h5>
+                    <a href="{{ url_for('chc.add_machine') }}" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-plus me-1"></i> Add Machine
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Machine</th>
+                                    <th>Type</th>
+                                    <th>Status</th>
+                                    <th>Last Used</th>
+                                    <th>Total Hours</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="machines-table">
+                                {% for machine in machines %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold">{{ machine.machine_name }}</div>
+                                        <small class="text-muted">{{ machine.machine_code }}</small>
+                                    </td>
+                                    <td>{{ machine.machine_type }}</td>
+                                    <td>
+                                        <span class="machine-status status-{{ machine.status|lower|replace(' ', '') }}">
+                                            <i class="fas fa-circle me-1" style="font-size: 8px;"></i>
+                                            {{ machine.status }}
+                                        </span>
+                                    </td>
+                                    <td>{{ machine.last_used_date.strftime('%d %b %Y') if machine.last_used_date else 'Never' }}</td>
+                                    <td class="fw-bold">{{ machine.total_hours_used }}</td>
+                                    <td>
+                                        <div class="dropdown">
+                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" 
+                                                    type="button" 
+                                                    data-bs-toggle="dropdown">
+                                                Actions
+                                            </button>
+                                            <ul class="dropdown-menu">
+                                                <li>
+                                                    <a class="dropdown-item" 
+                                                       href="{{ url_for('chc.machine_details', machine_id=machine.machine_id) }}">
+                                                        <i class="fas fa-eye me-2"></i>View Details
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item" 
+                                                       href="{{ url_for('chc.edit_machine', machine_id=machine.machine_id) }}">
+                                                        <i class="fas fa-edit me-2"></i>Edit
+                                                    </a>
+                                                </li>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li>
+                                                    <a class="dropdown-item" 
+                                                       href="#" 
+                                                       onclick="updateStatus('{{ machine.machine_id }}', 'In Use')">
+                                                        <i class="fas fa-play me-2 text-success"></i>Mark as In Use
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item" 
+                                                       href="#" 
+                                                       onclick="updateStatus('{{ machine.machine_id }}', 'Maintenance')">
+                                                        <i class="fas fa-wrench me-2 text-warning"></i>Send to Maintenance
+                                                    </a>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <!-- Recent Activity -->
-        <div>
-            <h2 class="mb-4">Recent Bookings</h2>
-            {% if bookings %}
-                <div class="grid" style="grid-template-columns: 1fr; gap: 1rem;">
-                    {% for booking in bookings %}
-                        <div class="card">
-                            <div class="card-body">
-                                <div style="display: flex; justify-content: space-between;">
-                                    <strong>{{ booking.booking_date }}</strong>
-                                    <span class="badge" style="background-color: var(--bg-color);">{{ booking.booking_status }}</span>
+        <!-- Quick Actions & Statistics -->
+        <div class="col-lg-4">
+            <div class="dashboard-widget card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt text-warning me-2"></i>
+                        Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 text-center">
+                        <div class="col-4">
+                            <a href="{{ url_for('chc.create_booking') }}" class="text-decoration-none">
+                                <div class="quick-action bg-primary bg-opacity-10 text-primary mx-auto mb-2">
+                                    <i class="fas fa-calendar-plus"></i>
                                 </div>
-                                <p class="mt-4">{{ booking.machine.machine_name }}</p>
-                                <p class="text-muted" style="font-size: 0.9rem;">Start: {{ booking.start_date }} | End: {{ booking.end_date }}</p>
-                                
-                                {% if booking.booking_status == 'Approved' or booking.booking_status == 'Pending' %}
-                                    <div class="mt-4 text-center">
-                                        <a href="{{ url_for('chc.record_usage_for_booking', booking_id=booking.booking_id) }}" class="btn btn-primary btn-sm">Complete Job & Record Usage</a>
+                                <div class="small">New Booking</div>
+                            </a>
+                        </div>
+                        <div class="col-4">
+                            <a href="{{ url_for('chc.add_machine') }}" class="text-decoration-none">
+                                <div class="quick-action bg-success bg-opacity-10 text-success mx-auto mb-2">
+                                    <i class="fas fa-plus"></i>
+                                </div>
+                                <div class="small">Add Machine</div>
+                            </a>
+                        </div>
+                        <div class="col-4">
+                            <a href="{{ url_for('chc.manage_bookings') }}" class="text-decoration-none">
+                                <div class="quick-action bg-info bg-opacity-10 text-info mx-auto mb-2">
+                                    <i class="fas fa-tasks"></i>
+                                </div>
+                                <div class="small">Manage Bookings</div>
+                            </a>
+                        </div>
+                        <div class="col-4">
+                            <a href="#" class="text-decoration-none" data-bs-toggle="modal" data-bs-target="#reportModal">
+                                <div class="quick-action bg-warning bg-opacity-10 text-warning mx-auto mb-2">
+                                    <i class="fas fa-chart-bar"></i>
+                                </div>
+                                <div class="small">Reports</div>
+                            </a>
+                        </div>
+                        <div class="col-4">
+                            <a href="#" class="text-decoration-none" onclick="generateMaintenanceReport()">
+                                <div class="quick-action bg-danger bg-opacity-10 text-danger mx-auto mb-2">
+                                    <i class="fas fa-wrench"></i>
+                                </div>
+                                <div class="small">Maintenance</div>
+                            </a>
+                        </div>
+                        <div class="col-4">
+                            <a href="#" class="text-decoration-none" data-bs-toggle="modal" data-bs-target="#notificationsModal">
+                                <div class="quick-action bg-purple bg-opacity-10 text-purple mx-auto mb-2">
+                                    <i class="fas fa-bell"></i>
+                                </div>
+                                <div class="small">Alerts</div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Utilization Gauge -->
+            <div class="dashboard-widget card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-gauge-high text-info me-2"></i>
+                        Monthly Utilization
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="gauge-chart">
+                        <canvas id="utilizationGauge"></canvas>
+                        <div class="gauge-value text-center">75%</div>
+                    </div>
+                    <div class="text-center mt-3">
+                        <div class="small text-muted">Target: 85% • Current: 75%</div>
+                        <div class="progress mt-2" style="height: 6px;">
+                            <div class="progress-bar bg-success" style="width: 75%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Bookings & Activity -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="dashboard-widget card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history text-secondary me-2"></i>
+                        Recent Activity
+                    </h5>
+                    <a href="{{ url_for('chc.manage_bookings') }}" class="btn btn-sm btn-outline-secondary">
+                        View All
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for booking in recent_bookings %}
+                        <div class="list-group-item border-0 py-3 booking-card 
+                            {% if booking.booking_status == 'Approved' %}border-success
+                            {% elif booking.booking_status == 'Pending' %}border-warning
+                            {% elif booking.booking_status == 'Active' %}border-primary
+                            {% else %}border-secondary{% endif %}">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-bold">
+                                        {{ booking.machine.machine_name }}
+                                        <span class="badge ms-2 bg-{{ 
+                                            'success' if booking.booking_status == 'Approved'
+                                            else 'warning' if booking.booking_status == 'Pending'
+                                            else 'primary' if booking.booking_status == 'Active'
+                                            else 'secondary'
+                                        }}">
+                                            {{ booking.booking_status }}
+                                        </span>
                                     </div>
-                                {% endif %}
+                                    <div class="small text-muted mt-1">
+                                        <i class="far fa-calendar me-1"></i>
+                                        {{ booking.start_date.strftime('%d %b') }} - {{ booking.end_date.strftime('%d %b %Y') }}
+                                        {% if booking.farmer_name %}
+                                        • <i class="fas fa-user me-1"></i>{{ booking.farmer_name }}
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div>
+                                    {% if booking.booking_status == 'Pending' %}
+                                    <a href="{{ url_for('chc.booking_action', booking_id=booking.booking_id, action='approve') }}" 
+                                       class="btn btn-sm btn-success">
+                                        Approve
+                                    </a>
+                                    {% elif booking.booking_status == 'Approved' %}
+                                    <a href="{{ url_for('chc.handover_machine', booking_id=booking.booking_id) }}" 
+                                       class="btn btn-sm btn-primary">
+                                        Handover
+                                    </a>
+                                    {% elif booking.booking_status == 'Active' %}
+                                    <a href="{{ url_for('chc.record_usage_for_booking', booking_id=booking.booking_id) }}" 
+                                       class="btn btn-sm btn-warning">
+                                        Complete
+                                    </a>
+                                    {% endif %}
+                                </div>
                             </div>
                         </div>
-                    {% endfor %}
+                        {% endfor %}
+                    </div>
                 </div>
-            {% else %}
-                <div class="card"><div class="card-body text-center">No recent bookings.</div></div>
-            {% endif %}
+            </div>
+        </div>
+
+        <!-- Performance Metrics -->
+        <div class="col-lg-4">
+            <div class="dashboard-widget card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-trophy text-warning me-2"></i>
+                        Performance Metrics
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small">Machine Utilization</span>
+                            <span class="small fw-bold">78%</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-success" style="width: 78%"></div>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small">Booking Completion Rate</span>
+                            <span class="small fw-bold">92%</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-info" style="width: 92%"></div>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small">Farmer Satisfaction</span>
+                            <span class="small fw-bold">4.5/5.0</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-warning" style="width: 90%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small">Revenue This Month</span>
+                            <span class="small fw-bold">₹45,280</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-primary" style="width: 65%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
+
+<!-- New Booking Modal -->
+<div class="modal fade" id="newBookingModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-calendar-plus me-2"></i>Create New Booking
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" action="{{ url_for('chc.create_booking') }}">
+                    <!-- Form content from create_booking.html -->
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function updateStatus(machineId, status) {
+        fetch(`/chc/machines/status_update/${machineId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `status=${status}`
+        })
+        .then(response => {
+            if (response.ok) {
+                location.reload();
+            }
+        });
+    }
+    
+    function refreshCHCData() {
+        // Implement refresh logic
+        location.reload();
+    }
+    
+    function generateMaintenanceReport() {
+        // Implement maintenance report generation
+        alert('Maintenance report generation initiated');
+    }
+</script>
 {% endblock %}

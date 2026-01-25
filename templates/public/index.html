@@ -1,46 +1,389 @@
+<!-- templates/public/index.html -->
 {% extends "base.html" %}
 
+{% block title %}Find Agricultural Machines - S.M.A.R.T. Platform{% endblock %}
+
+{% block body_class %}homepage{% endblock %}
+
+{% block head_extra %}
+<style>
+    .hero-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 6rem 0;
+        position: relative;
+        overflow: hidden;
+    }
+    .hero-section::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    .search-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        padding: 2.5rem;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        margin-top: -100px;
+        position: relative;
+        z-index: 10;
+    }
+    .feature-card {
+        border: none;
+        border-radius: 15px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        height: 100%;
+    }
+    .feature-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 15px 30px rgba(0,0,0,0.15) !important;
+    }
+    .feature-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 32px;
+        margin-bottom: 1.5rem;
+    }
+    .stats-counter {
+        font-size: 2.5rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+    .machine-category {
+        position: relative;
+        overflow: hidden;
+        border-radius: 15px;
+        min-height: 200px;
+        display: flex;
+        align-items: flex-end;
+    }
+    .machine-category::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(to top, rgba(0,0,0,0.7), transparent);
+    }
+    .machine-category h3 {
+        position: relative;
+        z-index: 1;
+        color: white;
+        margin: 0;
+        padding: 1.5rem;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="hero">
+<!-- Hero Section -->
+<section class="hero-section">
     <div class="container">
-        <h1>Find CRM Machines Near You</h1>
-        <p>Maximize crop residue management efficiency. Locate Custom Hiring Centres (CHCs) and check real-time machine availability in your district.</p>
-    </div>
-</div>
-
-<div class="container">
-    <div class="search-box">
-        <form action="{{ url_for('public.chc_list') }}" method="get" class="form-group" style="margin-bottom: 0;">
-            <label for="q" class="form-label">Search by District, Block, Village, or Pincode</label>
-            <div style="display: flex; gap: 1rem;">
-                <input type="text" name="q" id="q" class="form-control" placeholder="e.g. Karnal, 132001, Nilokheri..." required>
-                <button type="submit" class="btn btn-primary">Search</button>
-            </div>
-        </form>
-    </div>
-
-    <div class="mt-4 text-center">
-        <h2 style="margin-bottom: 2rem; margin-top: 4rem;">Why Use This Portal?</h2>
-        <div class="grid grid-cols-3">
-            <div class="card p-4">
-                <div class="card-body">
-                    <h3>Real-time Availability</h3>
-                    <p class="mt-4 text-muted">Check if machines are idle or in use before visiting the centre.</p>
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-4">Find & Book Agricultural Machines Instantly</h1>
+                <p class="lead mb-4 opacity-90">
+                    Connect with thousands of Custom Hiring Centres across India. 
+                    Real-time availability, transparent pricing, and seamless booking.
+                </p>
+                <div class="d-flex gap-3">
+                    <a href="#search" class="btn btn-light btn-lg px-4">
+                        <i class="fas fa-search me-2"></i>Find Machines
+                    </a>
+                    <a href="{{ url_for('public.chc_list') }}" class="btn btn-outline-light btn-lg px-4">
+                        <i class="fas fa-map-marked-alt me-2"></i>Explore CHCs
+                    </a>
                 </div>
             </div>
-            <div class="card p-4">
-                <div class="card-body">
-                    <h3>Transparent Pricing</h3>
-                    <p class="mt-4 text-muted">Government regulated hiring centres ensure fair access for all farmers.</p>
-                </div>
-            </div>
-            <div class="card p-4">
-                <div class="card-body">
-                    <h3>Direct Contact</h3>
-                    <p class="mt-4 text-muted">Get phone numbers and location details of CHC admins directly.</p>
+            <div class="col-lg-6">
+                <div class="text-center">
+                    <img src="https://cdn-icons-png.flaticon.com/512/2972/2972543.png" 
+                         alt="Agricultural Machine" 
+                         class="img-fluid" 
+                         style="max-height: 400px; filter: drop-shadow(0 20px 40px rgba(0,0,0,0.3));">
                 </div>
             </div>
         </div>
     </div>
-</div>
+</section>
+
+<!-- Search Section -->
+<section id="search" class="py-5">
+    <div class="container">
+        <div class="search-card">
+            <h2 class="text-center mb-4">Find Machines Near You</h2>
+            <form action="{{ url_for('public.chc_list') }}" method="get">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">State</label>
+                        <select class="form-select" name="state" id="state-select">
+                            <option value="">Select State</option>
+                            {% for state in states %}
+                            <option value="{{ state }}">{{ state }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">District</label>
+                        <select class="form-select" name="district" id="district-select" disabled>
+                            <option value="">Select District</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Machine Type</label>
+                        <select class="form-select" name="machine_type">
+                            <option value="">All Types</option>
+                            <option value="Happy Seeder">Happy Seeder</option>
+                            <option value="Super Seeder">Super Seeder</option>
+                            <option value="Zero Till Drill">Zero Till Drill</option>
+                            <option value="Rotavator">Rotavator</option>
+                            <option value="Mulcher">Mulcher</option>
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label">Search Location</label>
+                        <input type="text" 
+                               class="form-control" 
+                               name="q" 
+                               placeholder="Enter village, block, or pincode">
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100 btn-lg">
+                            <i class="fas fa-search me-2"></i>Search Available Machines
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- Stats Section -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="row text-center">
+            <div class="col-md-3 mb-4">
+                <div class="stats-counter text-primary" id="total-machines">0</div>
+                <div class="text-muted">Machines Available</div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <div class="stats-counter text-success" id="total-chcs">0</div>
+                <div class="text-muted">CHCs Registered</div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <div class="stats-counter text-warning" id="total-bookings">0</div>
+                <div class="text-muted">Bookings Completed</div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <div class="stats-counter text-info" id="total-hours">0</div>
+                <div class="text-muted">Hours of Operation</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">Why Choose Our Platform?</h2>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="feature-card card shadow-sm">
+                    <div class="card-body p-4 text-center">
+                        <div class="feature-icon bg-primary bg-opacity-10 text-primary mx-auto">
+                            <i class="fas fa-bolt"></i>
+                        </div>
+                        <h4 class="mb-3">Real-time Availability</h4>
+                        <p class="text-muted">
+                            See live machine status updates. No more wasted trips to CHCs.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card card shadow-sm">
+                    <div class="card-body p-4 text-center">
+                        <div class="feature-icon bg-success bg-opacity-10 text-success mx-auto">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                        <h4 class="mb-3">Easy Online Booking</h4>
+                        <p class="text-muted">
+                            Book machines 24/7. Get instant confirmation via SMS & Email.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card card shadow-sm">
+                    <div class="card-body p-4 text-center">
+                        <div class="feature-icon bg-warning bg-opacity-10 text-warning mx-auto">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <h4 class="mb-3">Transparent Tracking</h4>
+                        <p class="text-muted">
+                            Track your booking status, usage history, and machine performance.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Machine Categories -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <h2 class="text-center mb-5">Popular Machine Categories</h2>
+        <div class="row g-4">
+            <div class="col-md-3">
+                <a href="#" class="text-decoration-none">
+                    <div class="machine-category" style="background: linear-gradient(rgba(103, 58, 183, 0.8), rgba(103, 58, 183, 0.8)), url('https://via.placeholder.com/400x300')">
+                        <h3>Happy Seeders</h3>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3">
+                <a href="#" class="text-decoration-none">
+                    <div class="machine-category" style="background: linear-gradient(rgba(33, 150, 243, 0.8), rgba(33, 150, 243, 0.8)), url('https://via.placeholder.com/400x300')">
+                        <h3>Super Seeders</h3>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3">
+                <a href="#" class="text-decoration-none">
+                    <div class="machine-category" style="background: linear-gradient(rgba(76, 175, 80, 0.8), rgba(76, 175, 80, 0.8)), url('https://via.placeholder.com/400x300')">
+                        <h3>Zero Till Drills</h3>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3">
+                <a href="#" class="text-decoration-none">
+                    <div class="machine-category" style="background: linear-gradient(rgba(255, 152, 0, 0.8), rgba(255, 152, 0, 0.8)), url('https://via.placeholder.com/400x300')">
+                        <h3>Mulchers</h3>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Testimonials -->
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">What Farmers Say</h2>
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="avatar-lg bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3">
+                                <i class="fas fa-user fa-lg text-primary"></i>
+                            </div>
+                            <div>
+                                <h5 class="mb-1">Rajesh Kumar</h5>
+                                <div class="text-warning small">
+                                    <i class="fas fa-star"></i>
+                                    <i class="fas fa-star"></i>
+                                    <i class="fas fa-star"></i>
+                                    <i class="fas fa-star"></i>
+                                    <i class="fas fa-star"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-muted">
+                            "This platform saved me 3 days of searching for a Happy Seeder. 
+                            Booked online and the machine was ready when I arrived. Excellent service!"
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="avatar-lg bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3">
+                                <i class="fas fa-user fa-lg text-success"></i>
+                            </div>
+                            <div>
+                                <h5 class="mb-1">Priya Sharma</h5>
+                                <div class="text-warning small">
+                                    <i class="fas fa-star"></i>
+                                    <i class="fas fa-star"></i>
+                                    <i class="fas fa-star"></i>
+                                    <i class="fas fa-star"></i>
+                                    <i class="fas fa-star-half-alt"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-muted">
+                            "Transparent pricing and real-time updates made the entire process smooth. 
+                            The SMS reminders for booking confirmation were very helpful."
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Load stats
+        fetch('/api/stats/public')
+            .then(response => response.json())
+            .then(data => {
+                animateCounter('total-machines', data.total_machines || 0);
+                animateCounter('total-chcs', data.total_chcs || 0);
+                animateCounter('total-bookings', data.total_bookings || 0);
+                animateCounter('total-hours', data.total_hours || 0);
+            });
+        
+        // State-District dropdown
+        const stateSelect = document.getElementById('state-select');
+        const districtSelect = document.getElementById('district-select');
+        
+        stateSelect.addEventListener('change', function() {
+            if (this.value) {
+                districtSelect.disabled = false;
+                fetch(`/api/states/${this.value}/districts`)
+                    .then(response => response.json())
+                    .then(districts => {
+                        districtSelect.innerHTML = '<option value="">Select District</option>' +
+                            districts.map(d => `<option value="${d}">${d}</option>`).join('');
+                    });
+            } else {
+                districtSelect.disabled = true;
+                districtSelect.innerHTML = '<option value="">Select District</option>';
+            }
+        });
+    });
+    
+    function animateCounter(elementId, target) {
+        const element = document.getElementById(elementId);
+        let current = 0;
+        const increment = target / 100;
+        const timer = setInterval(() => {
+            current += increment;
+            if (current >= target) {
+                element.textContent = target.toLocaleString();
+                clearInterval(timer);
+            } else {
+                element.textContent = Math.floor(current).toLocaleString();
+            }
+        }, 20);
+    }
+</script>
 {% endblock %}

@@ -20,7 +20,7 @@ def dashboard():
     states = db.session.query(CHC.state).distinct().filter(CHC.state != None).all()
     states_list = [s[0] for s in states]
     
-    return render_template('admin/dashboard_v2.html', states=states_list)
+    return render_template('admin/dashboard.html', states=states_list)
 
 @admin_bp.route('/analytics/regional')
 @login_required_custom

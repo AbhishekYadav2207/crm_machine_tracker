@@ -1,168 +1,521 @@
+<!-- templates/chc/bookings_enhanced.html -->
 {% extends "base.html" %}
 
+{% block title %}Booking Management - {{ current_user.chc.chc_name }}{% endblock %}
+
+{% block head_extra %}
+<style>
+    .booking-timeline {
+        position: relative;
+        padding: 20px 0;
+    }
+    .timeline-track {
+        position: absolute;
+        left: 50px;
+        right: 0;
+        height: 4px;
+        background: #e9ecef;
+        top: 50%;
+        transform: translateY(-50%);
+        border-radius: 2px;
+    }
+    .timeline-milestone {
+        position: relative;
+        display: inline-block;
+        width: 20%;
+        text-align: center;
+        z-index: 2;
+    }
+    .milestone-dot {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: white;
+        border: 4px solid #e9ecef;
+        margin: 0 auto 10px;
+        position: relative;
+        z-index: 3;
+    }
+    .milestone-dot.active {
+        border-color: #4361ee;
+        background: #4361ee;
+    }
+    .milestone-dot.completed {
+        border-color: #28a745;
+        background: #28a745;
+    }
+    .booking-card-3d {
+        transform-style: preserve-3d;
+        transition: all 0.3s ease;
+    }
+    .booking-card-3d:hover {
+        transform: translateY(-5px) rotateX(5deg);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    }
+    .calendar-view {
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .calendar-day {
+        padding: 10px;
+        border: 1px solid #e9ecef;
+        min-height: 100px;
+        position: relative;
+    }
+    .calendar-day.today {
+        background: rgba(67, 97, 238, 0.05);
+        border-color: #4361ee;
+    }
+    .calendar-booking {
+        position: absolute;
+        left: 2px;
+        right: 2px;
+        padding: 2px 4px;
+        border-radius: 4px;
+        font-size: 11px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .drag-handle {
+        cursor: move;
+        opacity: 0.3;
+        transition: opacity 0.2s;
+    }
+    .drag-handle:hover {
+        opacity: 1;
+    }
+    .status-filter {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .status-filter .btn {
+        border-radius: 20px;
+        padding: 6px 16px;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-        <h1>Manage Bookings</h1>
-        <a href="{{ url_for('chc.create_booking') }}" class="btn btn-primary">New Internal Booking</a>
+<div class="container-fluid py-4">
+    <!-- Booking Management Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 fw-bold text-primary mb-1">
+                <i class="fas fa-calendar-alt me-2"></i>Booking Management
+            </h1>
+            <p class="text-muted mb-0">
+                Manage, track, and optimize machine bookings
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-primary" onclick="toggleView()">
+                <i class="fas fa-exchange-alt me-1"></i>
+                <span id="view-toggle">Calendar View</span>
+            </button>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickBookingModal">
+                <i class="fas fa-bolt me-1"></i> Quick Booking
+            </button>
+        </div>
     </div>
 
-    <!-- Status Tabs/Sections -->
-    
-    <!-- 1. APPROVED (Ready for Allotment) - Priority -->
-    {% set approved_bookings = bookings|selectattr('booking_status', 'equalto', 'Approved')|list %}
-    {% if approved_bookings %}
-    <div class="card mb-4" style="border-left: 5px solid var(--secondary-color);">
-        <div class="card-header bg-white">
-            <h3 style="color: var(--secondary-color);">Ready for Handover (Approved)</h3>
+    <!-- Booking Timeline -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-0 py-3">
+            <h5 class="mb-0">
+                <i class="fas fa-stream text-info me-2"></i>
+                Booking Pipeline
+            </h5>
         </div>
-        <div class="card-body p-0">
-            <div class="table-container shadow-none">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Machine</th>
-                            <th>Farmer</th>
-                            <th>Scheduled Dates</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for booking in approved_bookings %}
-                        <tr>
-                            <td>#{{ booking.booking_id }}</td>
-                            <td>{{ booking.machine.machine_name }}</td>
-                            <td>{{ booking.farmer_name or 'N/A' }}<br><small>{{ booking.farmer_contact }}</small></td>
-                            <td>{{ booking.start_date }}</td>
-                            <td>
-                                <a href="{{ url_for('chc.handover_machine', booking_id=booking.booking_id) }}" class="btn btn-sm btn-primary">Allot / Handover</a>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+        <div class="card-body">
+            <div class="booking-timeline">
+                <div class="timeline-track"></div>
+                <div class="d-flex justify-content-between">
+                    {% for milestone in ['Pending', 'Approved', 'Active', 'Completed', 'Archived'] %}
+                    <div class="timeline-milestone">
+                        <div class="milestone-dot 
+                            {% if milestone == 'Pending' %}active
+                            {% elif milestone == 'Completed' %}completed{% endif %}">
+                            {% if milestone == 'Completed' %}
+                            <i class="fas fa-check text-white" style="font-size: 10px;"></i>
+                            {% endif %}
+                        </div>
+                        <div class="small fw-bold">{{ milestone }}</div>
+                        <div class="small text-muted" id="count-{{ milestone|lower }}">0</div>
+                    </div>
+                    {% endfor %}
+                </div>
             </div>
         </div>
     </div>
-    {% endif %}
 
-    <!-- 2. ACTIVE (Currently In Use) -->
-    {% set active_bookings = bookings|selectattr('booking_status', 'equalto', 'Active')|list %}
-    {% if active_bookings %}
-    <div class="card mb-4" style="border-left: 5px solid var(--primary-color);">
-        <div class="card-header bg-white">
-            <h3 style="color: var(--primary-color);">Currently In Use (Active)</h3>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-container shadow-none">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Machine</th>
-                            <th>Farmer</th>
-                            <th>Expected Return</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for booking in active_bookings %}
-                        <tr>
-                            <td>#{{ booking.booking_id }}</td>
-                            <td>{{ booking.machine.machine_name }}</td>
-                            <td>{{ booking.farmer_name or 'N/A' }}<br><small>{{ booking.farmer_contact }}</small></td>
-                            <td>{{ booking.end_date }}</td>
-                            <td>
-                                <a href="{{ url_for('chc.record_usage_for_booking', booking_id=booking.booking_id) }}" class="btn btn-sm btn-success">Receive & Complete</a>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- 3. PENDING (Needs Approval) -->
-    {% set pending_bookings = bookings|selectattr('booking_status', 'equalto', 'Pending')|list %}
-    <div class="card mb-4">
-        <div class="card-header">
-            <h3>Pending Requests</h3>
-        </div>
-        <div class="card-body p-0">
-            {% if pending_bookings %}
-            <div class="table-container shadow-none">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Machine</th>
-                            <th>Farmer</th>
-                            <th>Dates</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for booking in pending_bookings %}
-                        <tr>
-                            <td>#{{ booking.booking_id }}</td>
-                            <td>{{ booking.machine.machine_name }}</td>
-                            <td>{{ booking.farmer_name }}</td>
-                            <td>{{ booking.start_date }} to {{ booking.end_date }}</td>
-                            <td>
-                                <a href="{{ url_for('chc.booking_action', booking_id=booking.booking_id, action='approve') }}" class="btn btn-sm btn-success">Approve</a>
-                                <a href="{{ url_for('chc.booking_action', booking_id=booking.booking_id, action='reject') }}" class="btn btn-sm btn-danger">Reject</a>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-                <div class="p-4 text-muted text-center">No pending requests.</div>
-            {% endif %}
+    <!-- Status Filters -->
+    <div class="mb-4">
+        <div class="status-filter">
+            <button class="btn btn-outline-primary active" onclick="filterBookings('all')">
+                <i class="fas fa-layer-group me-1"></i>All Bookings
+            </button>
+            <button class="btn btn-outline-warning" onclick="filterBookings('pending')">
+                <i class="fas fa-clock me-1"></i>Pending
+                <span class="badge bg-warning ms-1" id="badge-pending">0</span>
+            </button>
+            <button class="btn btn-outline-success" onclick="filterBookings('approved')">
+                <i class="fas fa-check-circle me-1"></i>Ready for Handover
+                <span class="badge bg-success ms-1" id="badge-approved">0</span>
+            </button>
+            <button class="btn btn-outline-primary" onclick="filterBookings('active')">
+                <i class="fas fa-play-circle me-1"></i>Active
+                <span class="badge bg-primary ms-1" id="badge-active">0</span>
+            </button>
+            <button class="btn btn-outline-secondary" onclick="filterBookings('completed')">
+                <i class="fas fa-flag-checkered me-1"></i>Completed
+                <span class="badge bg-secondary ms-1" id="badge-completed">0</span>
+            </button>
+            <button class="btn btn-outline-danger" onclick="filterBookings('rejected')">
+                <i class="fas fa-times-circle me-1"></i>Rejected
+                <span class="badge bg-danger ms-1" id="badge-rejected">0</span>
+            </button>
         </div>
     </div>
 
-    <!-- 4. HISTORY -->
-    {% set history_bookings = bookings|selectattr('booking_status', 'in', ['Completed', 'Rejected'])|list %}
-    <div class="card collapsed-card">
-        <div class="card-header">
-            <h3>Booking History</h3>
-        </div>
-        <div class="card-body p-0">
-            {% if history_bookings %}
-            <div class="table-container shadow-none">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Machine</th>
-                            <th>Farmer</th>
-                            <th>Status</th>
-                            <th>Date</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for booking in history_bookings %}
-                        <tr>
-                            <td>#{{ booking.booking_id }}</td>
-                            <td>{{ booking.machine.machine_name }}</td>
-                            <td>{{ booking.farmer_name }}</td>
-                            <td><span class="badge">{{ booking.booking_status }}</span></td>
-                            <td>{{ booking.end_date }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-                <div class="p-4 text-center text-muted">No history available.</div>
-            {% endif %}
+    <!-- List View (Default) -->
+    <div id="list-view">
+        <div class="row" id="bookings-container">
+            <!-- Bookings loaded via AJAX -->
         </div>
     </div>
 
+    <!-- Calendar View (Hidden by default) -->
+    <div id="calendar-view" class="d-none">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-calendar text-warning me-2"></i>
+                    Calendar View
+                </h5>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-outline-secondary" onclick="prevMonth()">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <span class="fw-bold" id="current-month">February 2024</span>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="nextMonth()">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="calendar-view" id="booking-calendar">
+                    <!-- Calendar generated via JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bulk Actions Panel -->
+    <div class="card border-0 shadow-sm mt-4" id="bulk-actions-panel" style="display: none;">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="fw-bold" id="selected-count">0</span> bookings selected
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-outline-success" onclick="bulkApprove()">
+                        <i class="fas fa-check me-1"></i>Approve Selected
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="bulkReject()">
+                        <i class="fas fa-times me-1"></i>Reject Selected
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="clearSelection()">
+                        <i class="fas fa-times-circle me-1"></i>Clear Selection
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+
+<!-- Quick Booking Modal -->
+<div class="modal fade" id="quickBookingModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-bolt me-2"></i>Quick Booking
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Quick booking form -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let bookings = [];
+    let selectedBookings = new Set();
+    let currentView = 'list';
+    let currentDate = new Date();
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        loadBookings();
+        initializeCalendar();
+        updateBookingCounts();
+    });
+    
+    async function loadBookings() {
+        const response = await fetch(`/api/chc/{{ current_user.chc_id }}/bookings`);
+        bookings = await response.json();
+        renderBookings();
+    }
+    
+    function renderBookings(filter = 'all') {
+        const container = document.getElementById('bookings-container');
+        let filteredBookings = bookings;
+        
+        if (filter !== 'all') {
+            filteredBookings = bookings.filter(b => 
+                b.status.toLowerCase().includes(filter)
+            );
+        }
+        
+        container.innerHTML = filteredBookings.map(booking => `
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card booking-card-3d border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <h6 class="fw-bold mb-1">${booking.machine_name}</h6>
+                                <div class="small text-muted">${booking.machine_code}</div>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" 
+                                       type="checkbox" 
+                                       value="${booking.id}"
+                                       onchange="toggleSelection('${booking.id}', this.checked)">
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <div class="small text-muted mb-1">Farmer Details</div>
+                            <div class="fw-bold">${booking.farmer_name || 'N/A'}</div>
+                            <div class="small">${booking.farmer_contact || ''}</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <div class="small text-muted mb-1">Booking Period</div>
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <div class="small">From</div>
+                                    <div class="fw-bold">${booking.start_date}</div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="small">To</div>
+                                    <div class="fw-bold">${booking.end_date}</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="badge bg-${getStatusColor(booking.status)}">
+                                ${booking.status}
+                            </span>
+                            <div class="drag-handle">
+                                <i class="fas fa-arrows-alt"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            ${getActionButtons(booking)}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    function getStatusColor(status) {
+        const colors = {
+            'Pending': 'warning',
+            'Approved': 'success',
+            'Active': 'primary',
+            'Completed': 'secondary',
+            'Rejected': 'danger'
+        };
+        return colors[status] || 'secondary';
+    }
+    
+    function getActionButtons(booking) {
+        let buttons = '';
+        
+        switch(booking.status) {
+            case 'Pending':
+                buttons = `
+                    <button class="btn btn-sm btn-success" onclick="approveBooking('${booking.id}')">
+                        <i class="fas fa-check me-1"></i>Approve
+                    </button>
+                    <button class="btn btn-sm btn-danger" onclick="rejectBooking('${booking.id}')">
+                        <i class="fas fa-times me-1"></i>Reject
+                    </button>
+                `;
+                break;
+            case 'Approved':
+                buttons = `
+                    <button class="btn btn-sm btn-primary" onclick="handoverBooking('${booking.id}')">
+                        <i class="fas fa-handshake me-1"></i>Handover
+                    </button>
+                `;
+                break;
+            case 'Active':
+                buttons = `
+                    <button class="btn btn-sm btn-warning" onclick="completeBooking('${booking.id}')">
+                        <i class="fas fa-flag-checkered me-1"></i>Complete
+                    </button>
+                `;
+                break;
+            default:
+                buttons = `
+                    <button class="btn btn-sm btn-outline-secondary" onclick="viewBooking('${booking.id}')">
+                        <i class="fas fa-eye me-1"></i>View Details
+                    </button>
+                `;
+        }
+        
+        return buttons;
+    }
+    
+    function filterBookings(status) {
+        // Update active button
+        document.querySelectorAll('.status-filter .btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+        
+        renderBookings(status);
+    }
+    
+    function toggleView() {
+        const listView = document.getElementById('list-view');
+        const calendarView = document.getElementById('calendar-view');
+        const toggleBtn = document.getElementById('view-toggle');
+        
+        if (currentView === 'list') {
+            listView.classList.add('d-none');
+            calendarView.classList.remove('d-none');
+            toggleBtn.textContent = 'List View';
+            currentView = 'calendar';
+            renderCalendar();
+        } else {
+            calendarView.classList.add('d-none');
+            listView.classList.remove('d-none');
+            toggleBtn.textContent = 'Calendar View';
+            currentView = 'list';
+        }
+    }
+    
+    function initializeCalendar() {
+        // Calendar initialization code
+    }
+    
+    function renderCalendar() {
+        // Calendar rendering code
+    }
+    
+    function toggleSelection(bookingId, checked) {
+        if (checked) {
+            selectedBookings.add(bookingId);
+        } else {
+            selectedBookings.delete(bookingId);
+        }
+        
+        updateBulkActionsPanel();
+    }
+    
+    function updateBulkActionsPanel() {
+        const panel = document.getElementById('bulk-actions-panel');
+        const countElement = document.getElementById('selected-count');
+        
+        if (selectedBookings.size > 0) {
+            panel.style.display = 'block';
+            countElement.textContent = selectedBookings.size;
+        } else {
+            panel.style.display = 'none';
+        }
+    }
+    
+    function bulkApprove() {
+        if (confirm(`Approve ${selectedBookings.size} selected bookings?`)) {
+            // Implement bulk approval
+            console.log('Approving:', Array.from(selectedBookings));
+            selectedBookings.clear();
+            updateBulkActionsPanel();
+            loadBookings();
+        }
+    }
+    
+    function bulkReject() {
+        if (confirm(`Reject ${selectedBookings.size} selected bookings?`)) {
+            // Implement bulk rejection
+            console.log('Rejecting:', Array.from(selectedBookings));
+            selectedBookings.clear();
+            updateBulkActionsPanel();
+            loadBookings();
+        }
+    }
+    
+    function clearSelection() {
+        selectedBookings.clear();
+        updateBulkActionsPanel();
+        document.querySelectorAll('.form-check-input').forEach(cb => {
+            cb.checked = false;
+        });
+    }
+    
+    function updateBookingCounts() {
+        // Update counts in timeline and badges
+        const counts = {
+            pending: bookings.filter(b => b.status === 'Pending').length,
+            approved: bookings.filter(b => b.status === 'Approved').length,
+            active: bookings.filter(b => b.status === 'Active').length,
+            completed: bookings.filter(b => b.status === 'Completed').length,
+            rejected: bookings.filter(b => b.status === 'Rejected').length
+        };
+        
+        // Update badges
+        Object.entries(counts).forEach(([status, count]) => {
+            const badge = document.getElementById(`badge-${status}`);
+            if (badge) badge.textContent = count;
+            
+            const timeline = document.getElementById(`count-${status}`);
+            if (timeline) timeline.textContent = count;
+        });
+    }
+    
+    // Booking action functions
+    function approveBooking(bookingId) {
+        // Implement approve booking
+        console.log('Approving booking:', bookingId);
+    }
+    
+    function rejectBooking(bookingId) {
+        // Implement reject booking
+        console.log('Rejecting booking:', bookingId);
+    }
+    
+    function handoverBooking(bookingId) {
+        window.location.href = `/chc/bookings/handover/${bookingId}`;
+    }
+    
+    function completeBooking(bookingId) {
+        window.location.href = `/chc/usage/record/${bookingId}`;
+    }
+    
+    function viewBooking(bookingId) {
+        // Implement view booking details
+        console.log('Viewing booking:', bookingId);
+    }
+</script>
 {% endblock %}
