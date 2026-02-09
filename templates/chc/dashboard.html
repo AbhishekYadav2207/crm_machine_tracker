@@ -1,75 +1,349 @@
 {% extends "base.html" %}
 
+{% block title %}CHC Dashboard - AgriMach{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-        <h1>CHC Dashboard</h1>
-        <div style="display: flex; gap: 0.5rem;">
-            <a href="{{ url_for('chc.add_machine') }}" class="btn btn-primary">+ Add Machine</a>
-            <a href="{{ url_for('chc.create_booking') }}" class="btn btn-secondary">Create Booking</a>
-            <a href="{{ url_for('chc.manage_bookings') }}" class="btn btn-secondary">View All Work</a>
+<!-- Header -->
+<div class="dashboard-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="h2 mb-1 text-white">
+            <i class="bi bi-speedometer2 me-2"></i>
+            CHC Dashboard
+        </h1>
+        <p class="text-white-50 mb-0">{{ chc.chc_name }}, {{ chc.location }}</p>
+    </div>
+    <div>
+        <span class="badge bg-white text-success fs-6">CHC Administrator</span>
+    </div>
+</div>
+
+<!-- Quick Stats -->
+<div class="row mb-4">
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card stat-card border-0 bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">Total Machines</h6>
+                        <h2 class="card-title mb-0">{{ total_machines }}</h2>
+                        <p class="card-text small opacity-75">In this CHC</p>
+                    </div>
+                    <div class="stat-card-icon bg-white text-primary">
+                        <i class="bi bi-cpu"></i>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
-
-    <div class="grid grid-cols-2" style="align-items: start;">
-        <!-- Machine Management -->
-        <div>
-            <h2 class="mb-4">My Machines</h2>
-            {% if machines %}
-                <div class="grid" style="grid-template-columns: 1fr; gap: 1rem;">
-                    {% for machine in machines %}
-                        <div class="card">
-                            <div class="card-body" style="display: flex; justify-content: space-between; align-items: center;">
-                                <div>
-                                    <h3 style="font-size: 1.1rem;"><a href="{{ url_for('chc.machine_details', machine_id=machine.machine_id) }}" style="text-decoration: none; color: inherit;">{{ machine.machine_name }}</a></h3>
-                                    <p class="text-muted" style="font-size: 0.85rem;">{{ machine.machine_code }} | {{ machine.machine_type }}</p>
-                                </div>
-                                <div class="text-center">
-                                    <form action="{{ url_for('chc.update_status', machine_id=machine.machine_id) }}" method="POST" style="margin-bottom: 0.5rem;">
-                                        <select name="status" onchange="this.form.submit()" class="badge" style="border: 1px solid var(--border-color); cursor: pointer;">
-                                            <option value="Idle" {% if machine.status == 'Idle' %}selected{% endif %}>Idle</option>
-                                            <option value="In Use" {% if machine.status == 'In Use' %}selected{% endif %}>In Use</option>
-                                            <option value="Maintenance" {% if machine.status == 'Maintenance' %}selected{% endif %}>Maintenance</option>
-                                        </select>
-                                    </form>
-                                    <a href="{{ url_for('chc.edit_machine', machine_id=machine.machine_id) }}" style="font-size: 0.8rem; text-decoration: none; color: var(--primary-color);">Edit</a>
-                                </div>
-                            </div>
-                        </div>
-                    {% endfor %}
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card stat-card border-0 bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">Active Machines</h6>
+                        <h2 class="card-title mb-0">{{ active_machines }}</h6>
+                        <p class="card-text small opacity-75">Currently in use</p>
+                    </div>
+                    <div class="stat-card-icon bg-white text-success">
+                        <i class="bi bi-play-circle"></i>
+                    </div>
                 </div>
-            {% else %}
-                <div class="card"><div class="card-body text-center">No machines added yet.</div></div>
-            {% endif %}
+            </div>
         </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card stat-card border-0 bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">Pending Approvals</h6>
+                        <h2 class="card-title mb-0">{{ pending_bookings }}</h2>
+                        <p class="card-text small opacity-75">Booking requests</p>
+                    </div>
+                    <div class="stat-card-icon bg-white text-warning">
+                        <i class="bi bi-clock-history"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card stat-card border-0 bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">Active Bookings</h6>
+                        <h2 class="card-title mb-0">{{ active_bookings }}</h2>
+                        <p class="card-text small opacity-75">Currently active</p>
+                    </div>
+                    <div class="stat-card-icon bg-white text-info">
+                        <i class="bi bi-calendar-check"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
-        <!-- Recent Activity -->
-        <div>
-            <h2 class="mb-4">Recent Bookings</h2>
-            {% if bookings %}
-                <div class="grid" style="grid-template-columns: 1fr; gap: 1rem;">
-                    {% for booking in bookings %}
-                        <div class="card">
-                            <div class="card-body">
-                                <div style="display: flex; justify-content: space-between;">
-                                    <strong>{{ booking.booking_date }}</strong>
-                                    <span class="badge" style="background-color: var(--bg-color);">{{ booking.booking_status }}</span>
-                                </div>
-                                <p class="mt-4">{{ booking.machine.machine_name }}</p>
-                                <p class="text-muted" style="font-size: 0.9rem;">Start: {{ booking.start_date }} | End: {{ booking.end_date }}</p>
-                                
-                                {% if booking.booking_status == 'Approved' or booking.booking_status == 'Pending' %}
-                                    <div class="mt-4 text-center">
-                                        <a href="{{ url_for('chc.record_usage_for_booking', booking_id=booking.booking_id) }}" class="btn btn-primary btn-sm">Complete Job & Record Usage</a>
-                                    </div>
-                                {% endif %}
+<!-- Utilization Stats -->
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="card border-0 bg-light">
+            <div class="card-body text-center">
+                <h3 class="text-success mb-1">{{ "%.1f"|format(total_hours) }}</h3>
+                <p class="text-muted mb-0">Total Hours Used</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 mb-3">
+        <div class="card border-0 bg-light">
+            <div class="card-body text-center">
+                <h3 class="text-primary mb-1">{{ "%.1f"|format(avg_utilization) }}</h3>
+                <p class="text-muted mb-0">Avg Hours per Machine</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-lightning me-2 text-success"></i>
+                    Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3 col-sm-6">
+                        <a href="{{ url_for('chc.add_machine') }}" 
+                           class="btn btn-outline-success w-100 h-100 py-3">
+                            <i class="bi bi-plus-circle fs-1 d-block mb-2"></i>
+                            Add Machine
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <a href="{{ url_for('chc.create_booking') }}" 
+                           class="btn btn-outline-primary w-100 h-100 py-3">
+                            <i class="bi bi-calendar-plus fs-1 d-block mb-2"></i>
+                            Create Booking
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <a href="{{ url_for('chc.manage_bookings') }}" 
+                           class="btn btn-outline-warning w-100 h-100 py-3">
+                            <i class="bi bi-list-check fs-1 d-block mb-2"></i>
+                            Manage Bookings
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <a href="{{ url_for('chc.machine_list') }}" 
+                           class="btn btn-outline-info w-100 h-100 py-3">
+                            <i class="bi bi-cpu fs-1 d-block mb-2"></i>
+                            View All Machines
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="row">
+    <!-- Recent Bookings -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-calendar-check me-2 text-success"></i>
+                    Recent Bookings
+                </h5>
+                <a href="{{ url_for('chc.manage_bookings') }}" class="btn btn-sm btn-outline-success">
+                    View All
+                </a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Booking ID</th>
+                                <th>Machine</th>
+                                <th>Farmer</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for booking in recent_bookings %}
+                            <tr>
+                                <td>{{ booking.booking_id }}</td>
+                                <td>{{ booking.machine.machine_name }}</td>
+                                <td>{{ booking.farmer_name or 'Walk-in' }}</td>
+                                <td>
+                                    <span class="booking-status status-{{ booking.booking_status|lower }}">
+                                        {{ booking.booking_status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Usage -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-clock-history me-2 text-success"></i>
+                    Recent Usage
+                </h5>
+                <a href="{{ url_for('chc.usage_history') }}" class="btn btn-sm btn-outline-success">
+                    View History
+                </a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Machine</th>
+                                <th>Farmer</th>
+                                <th>Hours</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for usage in recent_usage %}
+                            <tr>
+                                <td>{{ usage.usage_date.strftime('%d %b') }}</td>
+                                <td>{{ usage.machine.machine_name }}</td>
+                                <td>{{ usage.farmer_name }}</td>
+                                <td>
+                                    <span class="badge bg-success">
+                                        {{ "%.1f"|format(usage.total_usage_hours) }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Machine Status Overview -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-light">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-cpu me-2 text-success"></i>
+            Machine Status Overview
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4 text-center mb-3">
+                <div class="display-4 text-primary">{{ idle_machines }}</div>
+                <p class="text-muted mb-0">Idle Machines</p>
+                <small class="text-success">Ready for booking</small>
+            </div>
+            <div class="col-md-4 text-center mb-3">
+                <div class="display-4 text-success">{{ active_machines }}</div>
+                <p class="text-muted mb-0">In Use</p>
+                <small class="text-warning">Currently booked</small>
+            </div>
+            <div class="col-md-4 text-center mb-3">
+                <div class="display-4 text-warning">{{ maintenance_machines }}</div>
+                <p class="text-muted mb-0">Under Maintenance</p>
+                <small class="text-danger">Requires service</small>
+            </div>
+        </div>
+        
+        <div class="progress progress-lg">
+            <div class="progress-bar bg-primary" 
+                 style="width: {{ (idle_machines / total_machines * 100)|int }}%"
+                 title="Idle: {{ idle_machines }}">
+                {{ (idle_machines / total_machines * 100)|int }}%
+            </div>
+            <div class="progress-bar bg-success" 
+                 style="width: {{ (active_machines / total_machines * 100)|int }}%"
+                 title="In Use: {{ active_machines }}">
+                {{ (active_machines / total_machines * 100)|int }}%
+            </div>
+            <div class="progress-bar bg-warning" 
+                 style="width: {{ (maintenance_machines / total_machines * 100)|int }}%"
+                 title="Maintenance: {{ maintenance_machines }}">
+                {{ (maintenance_machines / total_machines * 100)|int }}%
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upcoming Bookings -->
+<div class="card shadow">
+    <div class="card-header bg-light">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-calendar-week me-2 text-success"></i>
+            Today's Activities
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <h6>Machines to be Handed Over Today:</h6>
+                <div class="list-group">
+                    {% for machine in machines if machine.status == 'Idle' %}
+                    {% if loop.index <= 3 %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ machine.machine_name }}</h6>
+                                <small class="text-muted">{{ machine.machine_code }}</small>
                             </div>
+                            <span class="badge bg-success">Ready</span>
                         </div>
+                    </div>
+                    {% endif %}
                     {% endfor %}
                 </div>
-            {% else %}
-                <div class="card"><div class="card-body text-center">No recent bookings.</div></div>
-            {% endif %}
+            </div>
+            
+            <div class="col-md-6">
+                <h6>Machines Due for Return Today:</h6>
+                <div class="list-group">
+                    {% for machine in machines if machine.status == 'In Use' %}
+                    {% if loop.index <= 3 %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ machine.machine_name }}</h6>
+                                <small class="text-muted">Last used: 
+                                    {% if machine.last_used_date %}
+                                        {{ machine.last_used_date.strftime('%d %b') }}
+                                    {% else %}
+                                        Never
+                                    {% endif %}
+                                </small>
+                            </div>
+                            <span class="badge bg-warning">In Use</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
         </div>
     </div>
 </div>

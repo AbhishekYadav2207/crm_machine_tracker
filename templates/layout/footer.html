@@ -1,0 +1,54 @@
+<footer class="footer mt-5 py-4">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <h5 class="text-success">
+                    <i class="bi bi-tractor me-2"></i>
+                    AgriMach System
+                </h5>
+                <p class="text-light">
+                    Agricultural Machinery Management System for efficient distribution and utilization of farming equipment across India.
+                </p>
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <h5 class="text-success">Quick Links</h5>
+                <ul class="list-unstyled">
+                    <li><a href="{{ url_for('public.index') }}" class="text-light text-decoration-none">Home</a></li>
+                    <li><a href="{{ url_for('public.chc_list') }}" class="text-light text-decoration-none">Find CHC</a></li>
+                    {% if current_user.is_authenticated %}
+                        <li><a href="{{ url_for('logout') }}" class="text-light text-decoration-none">Logout</a></li>
+                    {% else %}
+                        <li><a href="{{ url_for('login') }}" class="text-light text-decoration-none">Login</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <h5 class="text-success">Contact</h5>
+                <address class="text-light">
+                    <strong>Ministry of Agriculture</strong><br>
+                    Government of India<br>
+                    New Delhi - 110001<br>
+                    <i class="bi bi-telephone me-1"></i> 1800-XXX-XXXX<br>
+                    <i class="bi bi-envelope me-1"></i> support@agrimach.gov.in
+                </address>
+            </div>
+        </div>
+        
+        <hr class="border-light">
+        
+        <div class="row">
+            <div class="col-md-6">
+                <p class="text-light mb-0">
+                    &copy; {{ now().year }} Agricultural Machinery Management System. All rights reserved.
+                </p>
+            </div>
+            <div class="col-md-6 text-md-end">
+                <p class="text-light mb-0">
+                    Version 1.0.0 | Last updated: {{ now().strftime('%d %b %Y') }}
+                </p>
+            </div>
+        </div>
+    </div>
+</footer>

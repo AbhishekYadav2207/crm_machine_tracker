@@ -1,0 +1,45 @@
+<div class="card h-100 shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <h6 class="card-title mb-0">Booking #{{ booking.booking_id }}</h6>
+            <small class="text-muted">{{ booking.booking_date.strftime('%d %b %Y') }}</small>
+        </div>
+        <span class="booking-status status-{{ booking.booking_status|lower }}">
+            {{ booking.booking_status }}
+        </span>
+    </div>
+    
+    <div class="card-body">
+        <div class="mb-3">
+            <h6>{{ booking.machine.machine_name }}</h6>
+            <p class="text-muted small mb-1">
+                {{ booking.machine.machine_code }} - {{ booking.machine.machine_type }}
+            </p>
+        </div>
+        
+        <div class="mb-3">
+            <p class="mb-1">
+                <i class="bi bi-person me-1"></i>
+                {{ booking.farmer_name or 'N/A' }}
+            </p>
+            <p class="mb-0">
+                <i class="bi bi-telephone me-1"></i>
+                {{ booking.farmer_contact or 'N/A' }}
+            </p>
+        </div>
+        
+        <div class="alert alert-info small">
+            <i class="bi bi-calendar me-1"></i>
+            {{ booking.start_date.strftime('%d %b') }} - {{ booking.end_date.strftime('%d %b %Y') }}
+        </div>
+    </div>
+    
+    <div class="card-footer">
+        <div class="d-grid">
+            <a href="#" class="btn btn-outline-primary btn-sm"
+               data-bs-toggle="modal" data-bs-target="#viewBookingModal{{ booking.booking_id }}">
+                <i class="bi bi-eye me-1"></i>View Details
+            </a>
+        </div>
+    </div>
+</div>

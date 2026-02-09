@@ -1,78 +1,56 @@
 {% extends "base.html" %}
 
+{% block title %}Regional Analytics - AgriMach{% endblock %}
+
 {% block content %}
-<div class="row mb-4">
-    <div class="col-md-12">
-        <h2 class="mb-3">Regional Analytics</h2>
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
-              <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Dashboard</a></li>
-              <li class="breadcrumb-item active" aria-current="page">Regional Analysis</li>
-            </ol>
-        </nav>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h2 mb-1">
+            <i class="bi bi-map me-2 text-success"></i>
+            Regional Analytics
+        </h1>
+        <p class="text-muted mb-0">State and district-wise machinery performance analysis</p>
+    </div>
+    <div>
+        <button class="btn btn-success" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i>Print Report
+        </button>
     </div>
 </div>
 
-<div class="row mb-4">
-    <div class="col-md-8">
-        <div class="card shadow">
-            <div class="card-header bg-primary text-white">
-                <i class="fas fa-map-marked-alt"></i> State-wise Usage (Hours)
-            </div>
-            <div class="card-body">
-                <canvas id="stateChart"></canvas>
-            </div>
-        </div>
+<!-- State Performance -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-light">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-globe me-2 text-success"></i>
+            State-wise Performance
+        </h5>
     </div>
-    <div class="col-md-4">
-        <div class="card shadow">
-            <div class="card-header bg-info text-white">
-                <i class="fas fa-list"></i> Summary
+    <div class="card-body">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="chart-container">
+                    <canvas id="statePerformanceChart"></canvas>
+                </div>
             </div>
-            <div class="card-body">
-                <ul class="list-group">
-                    {% for state in state_stats %}
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        {{ state.state }}
-                        <span class="badge bg-primary rounded-pill">{{ state.total_hours|round(1) }} hrs</span>
-                    </li>
-                    {% endfor %}
-                </ul>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-md-12">
-        <div class="card shadow">
-            <div class="card-header bg-dark text-white">
-                <i class="fas fa-city"></i> Top Performing Districts
-            </div>
-            <div class="card-body">
+            <div class="col-lg-4">
                 <div class="table-responsive">
-                    <table class="table table-hover table-striped">
+                    <table class="table table-sm">
                         <thead>
                             <tr>
-                                <th>District</th>
                                 <th>State</th>
-                                <th>Total Machines</th>
-                                <th>Total Usage (Hrs)</th>
+                                <th>CHCs</th>
+                                <th>Machines</th>
+                                <th>Hours</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {% for dist in district_stats %}
+                            {% for state in state_stats %}
                             <tr>
-                                <td><strong>{{ dist.district }}</strong></td>
-                                <td>{{ dist.state }}</td>
-                                <td>{{ dist.machine_count }}</td>
-                                <td>
-                                    <div class="progress" style="height: 20px;">
-                                        <div class="progress-bar bg-success" role="progressbar" style="width: {{ (dist.district_hours / 1000) * 100 }}%">
-                                            {{ dist.district_hours|round(1) }}
-                                        </div>
-                                    </div>
-                                </td>
+                                <td><strong>{{ state[0] }}</strong></td>
+                                <td>{{ state[1] }}</td>
+                                <td>{{ state[2] }}</td>
+                                <td>{{ "%.1f"|format(state[3]) }}</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -83,40 +61,288 @@
     </div>
 </div>
 
-<script>
-    const stateLabels = JSON.parse('{{ state_labels | safe }}');
-    const stateHours = JSON.parse('{{ state_hours | safe }}');
+<!-- Top Districts -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-trophy me-2 text-success"></i>
+            Top 20 Districts by Utilization
+        </h5>
+        <span class="badge bg-success">All India Ranking</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Rank</th>
+                        <th>District</th>
+                        <th>State</th>
+                        <th>CHCs</th>
+                        <th>Machines</th>
+                        <th>Total Hours</th>
+                        <th>Avg Hours</th>
+                        <th>Utilization Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for district in district_stats %}
+                    <tr>
+                        <td>
+                            <span class="badge bg-{{ loop.index }} 
+                                {% if loop.index <= 3 %}bg-warning text-dark{% else %}bg-light text-dark{% endif %}">
+                                {{ loop.index }}
+                            </span>
+                        </td>
+                        <td><strong>{{ district[0] }}</strong></td>
+                        <td>{{ district[1] }}</td>
+                        <td>{{ district[2] }}</td>
+                        <td>{{ district[3] }}</td>
+                        <td>
+                            <strong class="text-success">{{ "%.1f"|format(district[4]) }}</strong>
+                        </td>
+                        <td>{{ "%.1f"|format(district[5]) }}</td>
+                        <td>
+                            <div class="progress progress-md">
+                                {% set utilization_score = (district[5] / 100) * 100 %}
+                                <div class="progress-bar bg-success" 
+                                     role="progressbar" 
+                                     style="width: {{ utilization_score|int }}%"
+                                     aria-valuenow="{{ utilization_score }}" 
+                                     aria-valuemin="0" 
+                                     aria-valuemax="100">
+                                    {{ utilization_score|int }}%
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
 
-    const ctxState = document.getElementById('stateChart').getContext('2d');
-    new Chart(ctxState, {
-        type: 'bar',
-        data: {
-            labels: stateLabels,
-            datasets: [{
-                label: 'Total Usage Hours',
-                data: stateHours,
-                backgroundColor: [
-                    'rgba(54, 162, 235, 0.6)',
-                    'rgba(255, 99, 132, 0.6)',
-                    'rgba(255, 206, 86, 0.6)',
-                    'rgba(75, 192, 192, 0.6)'
-                ],
-                borderColor: [
-                    'rgba(54, 162, 235, 1)',
-                    'rgba(255, 99, 132, 1)',
-                    'rgba(255, 206, 86, 1)',
-                    'rgba(75, 192, 192, 1)'
-                ],
-                borderWidth: 1
-            }]
-        },
-        options: {
-            scales: {
-                y: {
-                    beginAtZero: true
+<!-- Top Machines -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-light">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-cpu me-2 text-success"></i>
+            Top Utilized Machines
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            {% for machine in top_machines %}
+            <div class="col">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <h6 class="card-title mb-1">{{ machine[0] }}</h6>
+                                <p class="text-muted small mb-0">Code: {{ machine[1] }}</p>
+                            </div>
+                            <span class="badge bg-success">
+                                {{ "%.0f"|format(machine[5]) }} hrs
+                            </span>
+                        </div>
+                        <p class="card-text small mb-3">
+                            <i class="bi bi-building me-1"></i>
+                            {{ machine[2] }}<br>
+                            <i class="bi bi-geo-alt me-1"></i>
+                            {{ machine[3] }}, {{ machine[4] }}
+                        </p>
+                        <div class="progress mb-2 progress-sm">
+                            {% set utilization = (machine[5] / 1000) * 100 %}
+                            <div class="progress-bar bg-success" 
+                                 style="width: {{ utilization|int }}%">
+                            </div>
+                        </div>
+                        <p class="text-muted small mb-0">
+                            Utilization: {{ utilization|int }}%
+                        </p>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Regional Comparison -->
+<div class="card shadow">
+    <div class="card-header bg-light">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-bar-chart me-2 text-success"></i>
+            Regional Comparison
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="chart-container">
+                    <canvas id="regionalComparisonChart"></canvas>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Metric</th>
+                                <th>Top State</th>
+                                <th>Avg. India</th>
+                                <th>Bottom State</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>CHCs per State</td>
+                                <td class="text-success">
+                                    <strong>{{ (state_stats|max(attribute=1))[1] }}</strong>
+                                    ({{ (state_stats|max(attribute=1))[0] }})
+                                </td>
+                                <td>
+                                    {{ (state_stats|sum(attribute=1) / state_stats|length)|int }}
+                                </td>
+                                <td class="text-danger">
+                                    <strong>{{ (state_stats|min(attribute=1))[1] }}</strong>
+                                    ({{ (state_stats|min(attribute=1))[0] }})
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Machines per CHC</td>
+                                <td class="text-success">
+                                    <strong>{{ ((state_stats|max(attribute=2))[2] / (state_stats|max(attribute=2))[1])|int }}</strong>
+                                </td>
+                                <td>
+                                    {{ (state_stats|sum(attribute=2) / state_stats|sum(attribute=1))|int }}
+                                </td>
+                                <td class="text-danger">
+                                    <strong>{{ ((state_stats|min(attribute=2))[2] / (state_stats|min(attribute=2))[1])|int }}</strong>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Hours per Machine</td>
+                                <td class="text-success">
+                                    <strong>{{ "%.1f"|format((state_stats|max(attribute=3))[3] / (state_stats|max(attribute=3))[2]) }}</strong>
+                                </td>
+                                <td>
+                                    {{ "%.1f"|format(state_stats|sum(attribute=3) / state_stats|sum(attribute=2)) }}
+                                </td>
+                                <td class="text-danger">
+                                    <strong>{{ "%.1f"|format((state_stats|min(attribute=3))[3] / (state_stats|min(attribute=3))[2]) }}</strong>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // State Performance Chart
+        const stateLabels = {{ state_labels|safe }};
+        const stateHours = {{ state_hours|safe }};
+        const stateMachines = {{ state_machines|safe }};
+        
+        const stateCtx = document.getElementById('statePerformanceChart').getContext('2d');
+        const stateChart = new Chart(stateCtx, {
+            type: 'bar',
+            data: {
+                labels: stateLabels,
+                datasets: [
+                    {
+                        label: 'Total Hours',
+                        data: stateHours,
+                        backgroundColor: '#2e7d32',
+                        borderColor: '#2e7d32',
+                        borderWidth: 1,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Machines',
+                        data: stateMachines,
+                        backgroundColor: '#4caf50',
+                        borderColor: '#4caf50',
+                        borderWidth: 1,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: 'Total Hours'
+                        }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: 'Number of Machines'
+                        },
+                        grid: {
+                            drawOnChartArea: false
+                        }
+                    }
                 }
             }
-        }
+        });
+        
+        // Regional Comparison Chart
+        const topStates = stateLabels.slice(0, 5);
+        const topHours = stateHours.slice(0, 5);
+        
+        const regionalCtx = document.getElementById('regionalComparisonChart').getContext('2d');
+        const regionalChart = new Chart(regionalCtx, {
+            type: 'radar',
+            data: {
+                labels: topStates,
+                datasets: [{
+                    label: 'Utilization Score',
+                    data: topHours.map(hours => hours / 100),
+                    backgroundColor: 'rgba(46, 125, 50, 0.2)',
+                    borderColor: '#2e7d32',
+                    pointBackgroundColor: '#2e7d32',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: '#2e7d32'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        angleLines: {
+                            display: true
+                        },
+                        suggestedMin: 0,
+                        suggestedMax: 100
+                    }
+                }
+            }
+        });
     });
 </script>
+{% endblock %}
 {% endblock %}

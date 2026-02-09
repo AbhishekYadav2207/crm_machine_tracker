@@ -1,31 +1,90 @@
 {% extends "base.html" %}
 
+{% block title %}Login - AgriMach{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-    <div class="card" style="max-width: 400px; margin: 2rem auto;">
-        <div class="card-header text-center">
-            <h2>Login</h2>
-            <p class="text-muted" style="font-size: 0.9rem; font-weight: normal;">CHC & Govt Admin Access Only</p>
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow border-0 mt-5">
+            <div class="card-header bg-primary text-white text-center py-4">
+                <h3 class="mb-0">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>
+                    Login to AgriMach
+                </h3>
+            </div>
+            
+            <div class="card-body p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <h4 class="text-dark mb-2">Agricultural Machinery Management</h4>
+                    <p class="text-muted">Enter your credentials to access the system</p>
+                </div>
+                
+                <form method="POST" action="{{ url_for('login') }}">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">
+                            <i class="bi bi-person-fill me-1"></i>Username
+                        </label>
+                        <input type="text" class="form-control form-control-lg" id="username" 
+                               name="username" required autofocus placeholder="Enter your username">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="password" class="form-label">
+                            <i class="bi bi-lock-fill me-1"></i>Password
+                        </label>
+                        <input type="password" class="form-control form-control-lg" id="password" 
+                               name="password" required placeholder="Enter your password">
+                    </div>
+                    
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="remember" name="remember">
+                        <label class="form-check-label" for="remember">Remember me</label>
+                    </div>
+                    
+                    <div class="d-grid gap-2 mb-3">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Login
+                        </button>
+                    </div>
+                    
+                    <div class="text-center mt-4">
+                        <p class="text-muted mb-0">
+                            Forgot your password? 
+                            <a href="#" class="text-decoration-none">Contact System Administrator</a>
+                        </p>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="card-footer text-center py-3 bg-light">
+                <p class="mb-0">
+                    Not a system user? 
+                    <a href="{{ url_for('public.index') }}" class="text-decoration-none">
+                        Continue as public user
+                    </a>
+                </p>
+            </div>
         </div>
-        <div class="card-body">
-            <form method="POST">
-                <div class="form-group">
-                    <label for="username" class="form-label">Username</label>
-                    <input type="text" name="username" id="username" class="form-control" required autofocus>
+        
+        <div class="row mt-4">
+            <div class="col-md-6 mb-3">
+                <div class="card border-primary h-100">
+                    <div class="card-body text-center">
+                        <i class="bi bi-building text-primary fs-1 mb-3"></i>
+                        <h5>CHC Admin</h5>
+                        <p class="text-muted small">Manage your CHC's machinery, bookings, and usage records.</p>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label for="password" class="form-label">Password</label>
-                    <input type="password" name="password" id="password" class="form-control" required>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="card border-success h-100">
+                    <div class="card-body text-center">
+                        <i class="bi bi-globe text-success fs-1 mb-3"></i>
+                        <h5>Government Admin</h5>
+                        <p class="text-muted small">Monitor statewide machinery utilization and analytics.</p>
+                    </div>
                 </div>
-                <div class="form-check mb-3">
-                    <input type="checkbox" class="form-check-input" id="remember" name="remember">
-                    <label class="form-check-label" for="remember">Remember me for 7 days</label>
-                </div>
-                <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In</button>
-            </form>
-        </div>
-        <div class="card-footer text-center">
-            <small class="text-muted">For security reasons, please log out when finished.</small>
+            </div>
         </div>
     </div>
 </div>

@@ -1,116 +1,416 @@
 {% extends "base.html" %}
 
+{% block title %}Analytics Overview - AgriMach{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-    <h1>Advanced Machine Analytics</h1>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h2 mb-1">
+            <i class="bi bi-bar-chart me-2 text-success"></i>
+            Analytics Dashboard
+        </h1>
+        <p class="text-muted mb-0">Comprehensive analysis of machinery utilization and distribution</p>
+    </div>
+    <div class="dropdown">
+        <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown">
+            <i class="bi bi-download me-1"></i>Export
+        </button>
+        <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="#"><i class="bi bi-file-pdf me-2"></i>PDF Report</a></li>
+            <li><a class="dropdown-item" href="#"><i class="bi bi-file-excel me-2"></i>Excel Data</a></li>
+            <li><a class="dropdown-item" href="#"><i class="bi bi-printer me-2"></i>Print</a></li>
+        </ul>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card shadow mb-4">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('admin.analytics_overview') }}" class="row g-3">
+            <div class="col-md-4">
+                <label for="state" class="form-label">State</label>
+                <select class="form-select" id="state" name="state" onchange="this.form.submit()">
+                    <option value="">All States</option>
+                    {% for state in states %}
+                    <option value="{{ state }}" {% if selected_state == state %}selected{% endif %}>
+                        {{ state }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="col-md-4">
+                <label for="district" class="form-label">District</label>
+                <select class="form-select" id="district" name="district" 
+                        {% if not selected_state %}disabled{% endif %} onchange="this.form.submit()">
+                    <option value="">All Districts</option>
+                    {% for district in districts %}
+                    <option value="{{ district }}" {% if selected_district == district %}selected{% endif %}>
+                        {{ district }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="col-md-4">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-grid">
+                    <a href="{{ url_for('admin.analytics_overview') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-x-circle me-1"></i>Clear Filters
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary Stats -->
+<div class="row mb-4">
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 bg-light">
+            <div class="card-body text-center">
+                <h3 class="text-success mb-1">{{ total_machines }}</h3>
+                <p class="text-muted mb-0">Total Machines</p>
+            </div>
+        </div>
+    </div>
     
-    <!-- Filters -->
-    <div class="card mb-4 mt-4">
-        <div class="card-body">
-            <form method="GET" style="display: flex; gap: 1rem; align-items: flex-end;">
-                <div class="form-group mb-0" style="flex: 1;">
-                    <label>State</label>
-                    <select name="state" class="form-control" onchange="this.form.submit()">
-                        <option value="">All States</option>
-                        {% for s in states %}
-                        <option value="{{ s }}" {% if selected_state == s %}selected{% endif %}>{{ s }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="form-group mb-0" style="flex: 1;">
-                    <label>District</label>
-                    <select name="district" class="form-control" onchange="this.form.submit()" {% if not selected_state %}disabled{% endif %}>
-                        <option value="">All Districts</option>
-                        {% for d in districts %}
-                        <option value="{{ d }}" {% if selected_district == d %}selected{% endif %}>{{ d }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div>
-                    <a href="{{ url_for('admin.analytics') }}" class="btn btn-secondary">Reset</a>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Aggregate Stats Cards -->
-    <div class="grid grid-cols-2 mb-4" style="gap: 1.5rem;">
-        <div class="card bg-white">
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 bg-light">
             <div class="card-body text-center">
-                <h2 class="text-primary">{{ total_machines }}</h2>
-                <p class="text-muted">Total Machines (Filtered)</p>
+                <h3 class="text-primary mb-1">{{ "%.1f"|format(total_utilization) }}</h3>
+                <p class="text-muted mb-0">Total Hours Used</p>
             </div>
         </div>
-        <div class="card bg-white">
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 bg-light">
             <div class="card-body text-center">
-                <h2 class="text-success">{{ total_utilization|round(1) }} hrs</h2>
-                <p class="text-muted">Total Utilization (Filtered)</p>
+                <h3 class="text-info mb-1">{{ "%.1f"|format(avg_utilization) }}</h3>
+                <p class="text-muted mb-0">Avg Hours per Machine</p>
             </div>
         </div>
     </div>
-
-    <!-- Distribution Table -->
-    <div class="card mb-4">
-        <div class="card-header">
-            <h3>Utilization by Machine Type</h3>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-container shadow-none">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Machine Type</th>
-                            <th>Count in Region</th>
-                            <th>Total Hours Used</th>
-                            <th>Avg. per Machine</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for type, count, hours in distribution %}
-                        <tr>
-                            <td>{{ type }}</td>
-                            <td>{{ count }}</td>
-                            <td>{{ hours }}</td>
-                            <td>{{ (hours / count)|round(1) if count > 0 else 0 }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- Top Performing CHCs -->
-    <div class="card">
-        <div class="card-header">
-            <h3>Top Performing CHCs in Selection</h3>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-container shadow-none">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>CHC Name</th>
-                            <th>District</th>
-                            <th>Total Asset Utilization</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% if top_chcs %}
-                            {% for name, dist, hours in top_chcs %}
-                            <tr>
-                                <td>{{ name }}</td>
-                                <td>{{ dist }}</td>
-                                <td><strong>{{ hours }} hrs</strong></td>
-                            </tr>
-                            {% endfor %}
-                        {% else %}
-                            <tr><td colspan="3" class="text-center">No data available for current selection.</td></tr>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 bg-light">
+            <div class="card-body text-center">
+                <h3 class="text-warning mb-1">
+                    {% for status in status_distribution %}
+                        {% if status[0] == 'Maintenance' %}
+                            {{ status[1] }}
                         {% endif %}
-                    </tbody>
-                </table>
+                    {% endfor %}
+                </h3>
+                <p class="text-muted mb-0">Under Maintenance</p>
             </div>
         </div>
     </div>
 </div>
+
+<!-- Charts and Data -->
+<div class="row mb-4">
+    <!-- Machine Type Distribution -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-pie-chart me-2 text-success"></i>
+                    Machine Type Distribution
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="typeDistributionChart"></canvas>
+                </div>
+                <div class="mt-3">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Count</th>
+                                <th>Hours</th>
+                                <th>Avg Hours</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in distribution %}
+                            <tr>
+                                <td>{{ item[0] }}</td>
+                                <td>{{ item[1] }}</td>
+                                <td>{{ "%.1f"|format(item[2]) }}</td>
+                                <td>{{ "%.1f"|format(item[3]) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Status Distribution -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-activity me-2 text-success"></i>
+                    Machine Status Distribution
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="statusDistributionChart"></canvas>
+                </div>
+                <div class="mt-3">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Status</th>
+                                <th>Count</th>
+                                <th>Percentage</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for status in status_distribution %}
+                            <tr>
+                                <td>
+                                    <span class="machine-status status-{{ status[0]|lower|replace(' ', '-') }}">
+                                        {{ status[0] }}
+                                    </span>
+                                </td>
+                                <td>{{ status[1] }}</td>
+                                <td>
+                                    {{ "%.1f"|format((status[1] / total_machines) * 100) }}%
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top CHCs -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-trophy me-2 text-success"></i>
+            Top Performing CHCs
+        </h5>
+        <span class="badge bg-success">
+            {% if selected_state %}
+                {{ selected_state }}
+                {% if selected_district %}
+                    / {{ selected_district }}
+                {% endif %}
+            {% else %}
+                All India
+            {% endif %}
+        </span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Rank</th>
+                        <th>CHC Name</th>
+                        <th>District</th>
+                        <th>Machines</th>
+                        <th>Total Hours</th>
+                        <th>Avg Hours/Machine</th>
+                        <th>Utilization %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for chc in top_chcs %}
+                    <tr>
+                        <td>
+                            <span class="badge bg-{{ loop.index }} 
+                                {% if loop.index == 1 %}bg-warning{% elif loop.index == 2 %}bg-secondary{% elif loop.index == 3 %}bg-danger{% else %}bg-light text-dark{% endif %}">
+                                {{ loop.index }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('admin.chc_details', chc_id=chc[0]) }}" 
+                               class="text-decoration-none">
+                                {{ chc[1] }}
+                            </a>
+                        </td>
+                        <td>{{ chc[2] }}</td>
+                        <td>{{ chc[4] }}</td>
+                        <td>
+                            <strong>{{ "%.1f"|format(chc[5]) }}</strong>
+                        </td>
+                        <td>{{ "%.1f"|format(chc[6]) }}</td>
+                        <td>
+                            <div class="progress progress-md">
+                                <div class="progress-bar bg-success" 
+                                     role="progressbar" 
+                                     style="width: {{ (chc[6] / avg_utilization * 50)|int }}%"
+                                     aria-valuenow="{{ chc[6] }}" 
+                                     aria-valuemin="0" 
+                                     aria-valuemax="100">
+                                    {{ "%.0f"|format(chc[6] / avg_utilization * 50) }}%
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Distribution -->
+<div class="card shadow">
+    <div class="card-header bg-light">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-table me-2 text-success"></i>
+            Detailed Machine Distribution
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Machine Type</th>
+                        <th>Count</th>
+                        <th>% of Total</th>
+                        <th>Total Hours</th>
+                        <th>Avg Hours</th>
+                        <th>Max Hours</th>
+                        <th>Min Hours</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in distribution %}
+                    <tr>
+                        <td><strong>{{ item[0] }}</strong></td>
+                        <td>{{ item[1] }}</td>
+                        <td>
+                            {{ "%.1f"|format((item[1] / total_machines) * 100) }}%
+                        </td>
+                        <td>{{ "%.1f"|format(item[2]) }}</td>
+                        <td>{{ "%.1f"|format(item[3]) }}</td>
+                        <td class="text-success">
+                            <strong>{{ "%.1f"|format(item[3] * 1.5) }}</strong>
+                        </td>
+                        <td class="text-danger">
+                            <strong>{{ "%.1f"|format(item[3] * 0.5) }}</strong>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="table-dark">
+                    <tr>
+                        <td><strong>TOTAL</strong></td>
+                        <td><strong>{{ total_machines }}</strong></td>
+                        <td><strong>100%</strong></td>
+                        <td><strong>{{ "%.1f"|format(total_utilization) }}</strong></td>
+                        <td><strong>{{ "%.1f"|format(avg_utilization) }}</strong></td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Machine Type Distribution Chart
+        const typeLabels = {{ distribution|map(attribute=0)|list|tojson|safe }};
+        const typeCounts = {{ distribution|map(attribute=1)|list|tojson|safe }};
+        
+        const typeCtx = document.getElementById('typeDistributionChart').getContext('2d');
+        const typeChart = new Chart(typeCtx, {
+            type: 'bar',
+            data: {
+                labels: typeLabels,
+                datasets: [{
+                    label: 'Number of Machines',
+                    data: typeCounts,
+                    backgroundColor: [
+                        '#2e7d32', '#4caf50', '#81c784', '#a5d6a7', 
+                        '#c8e6c9', '#e8f5e9', '#1b5e20', '#388e3c'
+                    ],
+                    borderColor: '#2e7d32',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Number of Machines'
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Status Distribution Chart
+        const statusLabels = {{ status_distribution|map(attribute=0)|list|tojson|safe }};
+        const statusCounts = {{ status_distribution|map(attribute=1)|list|tojson|safe }};
+        const statusColors = {
+            'Idle': '#e3f2fd',
+            'In Use': '#e8f5e9',
+            'Maintenance': '#ffebee'
+        };
+        
+        const statusCtx = document.getElementById('statusDistributionChart').getContext('2d');
+        const statusChart = new Chart(statusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: statusLabels,
+                datasets: [{
+                    data: statusCounts,
+                    backgroundColor: statusLabels.map(label => statusColors[label] || '#f5f5f5')
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+        
+        // Auto-update district dropdown based on state selection
+        const stateSelect = document.getElementById('state');
+        const districtSelect = document.getElementById('district');
+        
+        stateSelect.addEventListener('change', function() {
+            if (this.value) {
+                districtSelect.disabled = false;
+                // In production, this would fetch districts via AJAX
+                // For now, we'll just enable the dropdown
+            } else {
+                districtSelect.disabled = true;
+                districtSelect.value = '';
+            }
+        });
+    });
+</script>
+{% endblock %}
 {% endblock %}

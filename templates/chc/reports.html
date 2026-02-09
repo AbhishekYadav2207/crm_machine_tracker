@@ -1,0 +1,552 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - AgriMach{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h2 mb-1">
+            <i class="bi bi-file-earmark-text me-2 text-success"></i>
+            Reports & Analytics
+        </h1>
+        <p class="text-muted mb-0">Generate detailed reports and analytics for your CHC</p>
+    </div>
+    <div>
+        <button class="btn btn-success" onclick="generateMonthlyReport()">
+            <i class="bi bi-file-earmark-pdf me-1"></i>Generate PDF Report
+        </button>
+    </div>
+</div>
+
+<!-- Report Filters -->
+<div class="card shadow mb-4">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('chc.reports') }}" class="row g-3">
+            <div class="col-md-3">
+                <label for="month" class="form-label">Month</label>
+                <select class="form-select" id="month" name="month" required>
+                    {% for m in available_months %}
+                    <option value="{{ m }}" {% if month == m %}selected{% endif %}>
+                        {{ m }} - {{ ['January', 'February', 'March', 'April', 'May', 'June', 
+                                      'July', 'August', 'September', 'October', 'November', 'December'][m-1] }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="col-md-3">
+                <label for="year" class="form-label">Year</label>
+                <select class="form-select" id="year" name="year" required>
+                    {% for y in available_years %}
+                    <option value="{{ y }}" {% if year == y %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="col-md-3">
+                <label for="report_type" class="form-label">Report Type</label>
+                <select class="form-select" id="report_type" name="report_type">
+                    <option value="summary">Summary Report</option>
+                    <option value="detailed">Detailed Report</option>
+                    <option value="financial">Financial Report</option>
+                    <option value="maintenance">Maintenance Report</option>
+                </select>
+            </div>
+            
+            <div class="col-md-3">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-grid gap-2 d-md-flex">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-filter me-1"></i>Generate Report
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="resetFilters()">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Reset
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 bg-primary text-white">
+            <div class="card-body text-center">
+                <h2 class="mb-1">{{ usage_logs|length }}</h2>
+                <p class="mb-0">Total Uses</p>
+                <small class="opacity-75">in {{ month }}/{{ year }}</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 bg-success text-white">
+            <div class="card-body text-center">
+                <h2 class="mb-1">{{ "%.1f"|format(total_hours) }}</h2>
+                <p class="mb-0">Total Hours</p>
+                <small class="opacity-75">machine usage</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 bg-info text-white">
+            <div class="card-body text-center">
+                <h2 class="mb-1">{{ machines|length }}</h2>
+                <p class="mb-0">Machines</p>
+                <small class="opacity-75">in CHC</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 bg-warning text-white">
+            <div class="card-body text-center">
+                <h2 class="mb-1">
+                    ₹{{ "%.0f"|format(total_hours * 200) }}
+                </h2>
+                <p class="mb-0">Revenue</p>
+                <small class="opacity-75">estimated</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="row mb-4">
+    <!-- Machine Utilization -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-cpu me-2 text-success"></i>
+                    Machine-wise Utilization
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="machineUtilizationChart"></canvas>
+                </div>
+                <div class="mt-3">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Machine</th>
+                                <th>Hours</th>
+                                <th>% of Total</th>
+                                <th>Efficiency</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for machine_id, data in machine_usage.items() %}
+                            <tr>
+                                <td>{{ data.name }}</td>
+                                <td>{{ "%.1f"|format(data.hours) }}</td>
+                                <td>{{ "%.1f"|format(data.percentage) }}%</td>
+                                <td>
+                                    <div class="progress progress-sm">
+                                        <div class="progress-bar bg-success" 
+                                             style="width: {{ data.percentage }}%">
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Crop Distribution -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-tree me-2 text-success"></i>
+                    Crop-wise Distribution
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="cropDistributionChart"></canvas>
+                </div>
+                <div class="mt-3">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Crop Type</th>
+                                <th>Hours</th>
+                                <th>% of Total</th>
+                                <th>Area Covered</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for crop, hours in crop_distribution.items() %}
+                            <tr>
+                                <td>{{ crop }}</td>
+                                <td>{{ "%.1f"|format(hours) }}</td>
+                                <td>
+                                    {{ "%.1f"|format((hours / total_hours) * 100) }}%
+                                </td>
+                                <td>
+                                    {% set area = hours * 2 %} <!-- Assuming 2 acres/hour -->
+                                    {{ "%.1f"|format(area) }} acres
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Usage Report -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-table me-2 text-success"></i>
+            Detailed Usage Report - {{ month }}/{{ year }}
+        </h5>
+        <button class="btn btn-sm btn-outline-success" onclick="exportToExcel()">
+            <i class="bi bi-download me-1"></i>Export Excel
+        </button>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Machine</th>
+                        <th>Farmer</th>
+                        <th>Crop</th>
+                        <th>Purpose</th>
+                        <th>Hours</th>
+                        <th>Area</th>
+                        <th>Revenue</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in usage_logs %}
+                    <tr>
+                        <td>{{ log.usage_date.strftime('%d %b %Y') }}</td>
+                        <td>{{ log.machine.machine_name }}</td>
+                        <td>{{ log.farmer_name }}</td>
+                        <td>{{ log.crop_type or 'N/A' }}</td>
+                        <td>{{ log.purpose or 'N/A' }}</td>
+                        <td>
+                            <span class="badge bg-success">
+                                {{ "%.1f"|format(log.total_usage_hours) }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if log.field_area_covered %}
+                                {{ "%.2f"|format(log.field_area_covered) }} acres
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </td>
+                        <td>
+                            ₹{{ "%.0f"|format(log.total_usage_hours * 200) }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if usage_logs %}
+                    <tr class="table-dark">
+                        <td colspan="5"><strong>TOTAL</strong></td>
+                        <td><strong>{{ "%.1f"|format(total_hours) }}</strong></td>
+                        <td>
+                            {% set total_area = usage_logs|sum(attribute='field_area_covered') %}
+                            <strong>{{ "%.1f"|format(total_area or 0) }} acres</strong>
+                        </td>
+                        <td><strong>₹{{ "%.0f"|format(total_hours * 200) }}</strong></td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Machine Performance -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-light">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-graph-up me-2 text-success"></i>
+            Machine Performance Analysis
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Machine</th>
+                        <th>Total Hours</th>
+                        <th>This Month</th>
+                        <th>Avg Daily</th>
+                        <th>Utilization %</th>
+                        <th>Status</th>
+                        <th>Maintenance Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for machine in machines %}
+                    <tr>
+                        <td>
+                            <strong>{{ machine.machine_name }}</strong><br>
+                            <small class="text-muted">{{ machine.machine_code }}</small>
+                        </td>
+                        <td>{{ "%.1f"|format(machine.total_hours_used) }}</td>
+                        <td>{{ "%.1f"|format(machine.total_hours_this_month) }}</td>
+                        <td>
+                            {% set avg_daily = machine.total_hours_this_month / 30 %}
+                            {{ "%.1f"|format(avg_daily) }}
+                        </td>
+                        <td>
+                            {% set utilization = (machine.total_hours_this_month / 240) * 100 %}
+                            <div class="progress progress-md">
+                                <div class="progress-bar 
+                                    {% if utilization > 80 %}bg-success
+                                    {% elif utilization > 50 %}bg-warning
+                                    {% else %}bg-danger{% endif %}" 
+                                     style="width: {{ [utilization, 100]|min }}%">
+                                    {{ [utilization, 100]|min|int }}%
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="machine-status status-{{ machine.status|lower|replace(' ', '-') }}">
+                                {{ machine.status }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if machine.last_serviced_date %}
+                                {% set days_since_service = (now().date() - machine.last_serviced_date).days %}
+                                {% if days_since_service > 180 %}
+                                    <span class="badge bg-danger">Overdue</span>
+                                {% elif days_since_service > 150 %}
+                                    <span class="badge bg-warning">Due Soon</span>
+                                {% else %}
+                                    <span class="badge bg-success">OK</span>
+                                {% endif %}
+                                <small class="text-muted d-block">
+                                    {{ days_since_service }} days ago
+                                </small>
+                            {% else %}
+                                <span class="badge bg-danger">Never Serviced</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Report Actions -->
+<div class="card shadow">
+    <div class="card-header bg-light">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-gear me-2 text-success"></i>
+            Report Actions
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3 col-sm-6">
+                <button class="btn btn-outline-primary w-100 h-100 py-3" onclick="printReport()">
+                    <i class="bi bi-printer fs-1 d-block mb-2"></i>
+                    Print Report
+                </button>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <button class="btn btn-outline-success w-100 h-100 py-3" onclick="saveAsPDF()">
+                    <i class="bi bi-file-earmark-pdf fs-1 d-block mb-2"></i>
+                    Save as PDF
+                </button>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <button class="btn btn-outline-info w-100 h-100 py-3" onclick="exportToExcel()">
+                    <i class="bi bi-file-earmark-excel fs-1 d-block mb-2"></i>
+                    Export Excel
+                </button>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <button class="btn btn-outline-warning w-100 h-100 py-3" onclick="emailReport()">
+                    <i class="bi bi-envelope fs-1 d-block mb-2"></i>
+                    Email Report
+                </button>
+            </div>
+        </div>
+        
+        <!-- Custom Report Options -->
+        <div class="mt-4">
+            <h6>Custom Report Options</h6>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="include_charts" checked>
+                        <label class="form-check-label" for="include_charts">
+                            Include Charts & Graphs
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="include_details" checked>
+                        <label class="form-check-label" for="include_details">
+                            Include Detailed Tables
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="include_summary" checked>
+                        <label class="form-check-label" for="include_summary">
+                            Include Executive Summary
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Machine Utilization Chart
+        const machineLabels = [];
+        const machineHours = [];
+        const machineColors = [];
+        
+        {% for machine_id, data in machine_usage.items() %}
+            machineLabels.push('{{ data.name }}');
+            machineHours.push({{ data.hours }});
+            machineColors.push(getColorForIndex({{ loop.index0 }}));
+        {% endfor %}
+        
+        const machineCtx = document.getElementById('machineUtilizationChart').getContext('2d');
+        const machineChart = new Chart(machineCtx, {
+            type: 'bar',
+            data: {
+                labels: machineLabels,
+                datasets: [{
+                    label: 'Hours Used',
+                    data: machineHours,
+                    backgroundColor: machineColors,
+                    borderColor: '#2e7d32',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Hours'
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Crop Distribution Chart
+        const cropLabels = [];
+        const cropHours = [];
+        
+        {% for crop, hours in crop_distribution.items() %}
+            cropLabels.push('{{ crop }}');
+            cropHours.push({{ hours }});
+        {% endfor %}
+        
+        const cropCtx = document.getElementById('cropDistributionChart').getContext('2d');
+        const cropChart = new Chart(cropCtx, {
+            type: 'doughnut',
+            data: {
+                labels: cropLabels,
+                datasets: [{
+                    data: cropHours,
+                    backgroundColor: [
+                        '#2e7d32', '#4caf50', '#81c784', '#a5d6a7',
+                        '#c8e6c9', '#e8f5e9', '#1b5e20', '#388e3c'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right'
+                    }
+                }
+            }
+        });
+        
+        // Helper function for colors
+        function getColorForIndex(index) {
+            const colors = [
+                '#2e7d32', '#4caf50', '#81c784', '#a5d6a7',
+                '#c8e6c9', '#e8f5e9', '#1b5e20', '#388e3c'
+            ];
+            return colors[index % colors.length];
+        }
+    });
+    
+    function generateMonthlyReport() {
+        const month = document.getElementById('month').value;
+        const year = document.getElementById('year').value;
+        const reportType = document.getElementById('report_type').value;
+        
+        alert(`Generating ${reportType} report for ${month}/${year}...\n\nThis would generate and download a PDF report.`);
+        // In production: window.location.href = `/chc/reports/generate?month=${month}&year=${year}&type=${reportType}`;
+    }
+    
+    function resetFilters() {
+        document.getElementById('month').value = '{{ now().month }}';
+        document.getElementById('year').value = '{{ now().year }}';
+        document.getElementById('report_type').value = 'summary';
+        document.querySelector('form').submit();
+    }
+    
+    function exportToExcel() {
+        alert('Exporting report data to Excel format...\n\nThis would download an Excel file with all report data.');
+        // In production: window.location.href = `/chc/reports/export/excel?month=${month}&year=${year}`;
+    }
+    
+    function printReport() {
+        window.print();
+    }
+    
+    function saveAsPDF() {
+        alert('Saving report as PDF...\n\nThis would generate and download a PDF version of the report.');
+        // In production: use a PDF generation library
+    }
+    
+    function emailReport() {
+        const email = prompt('Enter email address to send the report:');
+        if (email) {
+            alert(`Sending report to ${email}...\n\nThis would email the report as a PDF attachment.`);
+            // In production: window.location.href = `/chc/reports/email?email=${email}&month=${month}&year=${year}`;
+        }
+    }
+    
+    // Auto-refresh report data every 5 minutes
+    setInterval(function() {
+        console.log('Auto-refreshing report data...');
+        // In production: fetch updated data via AJAX and update charts/tables
+    }, 300000); // 5 minutes
+</script>
+{% endblock %}
+{% endblock %}

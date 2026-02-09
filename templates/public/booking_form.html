@@ -1,57 +1,263 @@
 {% extends "base.html" %}
 
+{% block title %}Book {{ machine.machine_name }} - AgriMach{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-    <div class="card" style="max-width: 600px; margin: 0 auto;">
-        <div class="card-header">
-            <h2>Book Machine</h2>
-            <p class="text-muted mb-0">{{ machine.machine_name }} ({{ machine.machine_code }})</p>
-        </div>
-        <div class="card-body">
-            <div class="alert alert-info">
-                <strong>CHC:</strong> {{ machine.chc.chc_name }}<br>
-                <strong>Location:</strong> {{ machine.chc.location }}
+<div class="row">
+    <div class="col-lg-8">
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item">
+                    <a href="{{ url_for('public.index') }}">Home</a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a href="{{ url_for('public.chc_list') }}">CHCs</a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a href="{{ url_for('public.machine_list', chc_id=chc.chc_id) }}">
+                        {{ chc.chc_name }}
+                    </a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">
+                    Book {{ machine.machine_name }}
+                </li>
+            </ol>
+        </nav>
+        
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h3 class="card-title mb-0">
+                    <i class="bi bi-calendar-plus me-2"></i>
+                    Book {{ machine.machine_name }}
+                </h3>
             </div>
-
-            <form method="POST">
-                <h3 class="mb-4" style="font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">Booking Details</h3>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('public.book_machine', machine_id=machine.machine_id) }}">
+                    <!-- Machine Details -->
+                    <div class="alert alert-info mb-4">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-1">
+                                    <strong>Machine:</strong> {{ machine.machine_name }}
+                                </p>
+                                <p class="mb-1">
+                                    <strong>Code:</strong> {{ machine.machine_code }}
+                                </p>
+                                <p class="mb-1">
+                                    <strong>Type:</strong> {{ machine.machine_type }}
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-1">
+                                    <strong>CHC:</strong> {{ chc.chc_name }}
+                                </p>
+                                <p class="mb-1">
+                                    <strong>Location:</strong> {{ chc.location }}
+                                </p>
+                                <p class="mb-0">
+                                    <strong>Contact:</strong> {{ chc.contact_number }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Farmer Details -->
+                    <h5 class="mb-3 border-bottom pb-2">
+                        <i class="bi bi-person-circle me-2 text-success"></i>
+                        Your Details
+                    </h5>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="farmer_name" class="form-label">
+                                Full Name <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="farmer_name" 
+                                   name="farmer_name" required maxlength="100">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="farmer_contact" class="form-label">
+                                Contact Number <span class="text-danger">*</span>
+                            </label>
+                            <input type="tel" class="form-control" id="farmer_contact" 
+                                   name="farmer_contact" required maxlength="20">
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <label for="farmer_email" class="form-label">
+                                Email Address <span class="text-danger">*</span>
+                            </label>
+                            <input type="email" class="form-control" id="farmer_email" 
+                                   name="farmer_email" required maxlength="120">
+                            <div class="form-text">
+                                Booking confirmation and updates will be sent to this email
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Booking Dates -->
+                    <h5 class="mb-3 border-bottom pb-2">
+                        <i class="bi bi-calendar-range me-2 text-success"></i>
+                        Select Dates
+                    </h5>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="start_date" class="form-label">
+                                Start Date <span class="text-danger">*</span>
+                            </label>
+                            <input type="date" class="form-control" id="start_date" 
+                                   name="start_date" required min="{{ today }}">
+                            <div class="form-text">Earliest available date is today</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="end_date" class="form-label">
+                                End Date <span class="text-danger">*</span>
+                            </label>
+                            <input type="date" class="form-control" id="end_date" 
+                                   name="end_date" required min="{{ today }}">
+                            <div class="form-text">Select the return date</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Terms and Conditions -->
+                    <div class="alert alert-warning mb-4">
+                        <h6 class="alert-heading">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            Important Information
+                        </h6>
+                        <ul class="mb-0 small">
+                            <li>Booking requests are subject to CHC approval</li>
+                            <li>You will receive an email confirmation upon approval</li>
+                            <li>Bring valid ID proof when collecting the machinery</li>
+                            <li>Late returns may incur additional charges</li>
+                            <li>Any damage to machinery must be reported immediately</li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Submit Buttons -->
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('public.machine_list', chc_id=chc.chc_id) }}" 
+                           class="btn btn-secondary me-md-2">
+                            <i class="bi bi-x-circle me-1"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle me-1"></i>Submit Booking Request
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <div class="card shadow sticky-top" style="top: 20px;">
+            <div class="card-header bg-success text-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-info-circle me-2"></i>
+                    Booking Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <h6>Machine Details:</h6>
+                <ul class="list-unstyled mb-4">
+                    <li class="mb-2">
+                        <i class="bi bi-truck text-success me-2"></i>
+                        <strong>{{ machine.machine_name }}</strong>
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-hash text-success me-2"></i>
+                        Code: {{ machine.machine_code }}
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-gear text-success me-2"></i>
+                        Type: {{ machine.machine_type }}
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-clock-history text-success me-2"></i>
+                        Total Usage: {{ "%.1f"|format(machine.total_hours_used) }} hours
+                    </li>
+                    <li>
+                        <i class="bi bi-building text-success me-2"></i>
+                        CHC: {{ chc.chc_name }}
+                    </li>
+                </ul>
                 
-                <div class="grid grid-cols-2" style="gap: 1rem;">
-                    <div class="form-group">
-                        <label for="start_date" class="form-label">Start Date</label>
-                        <input type="date" name="start_date" id="start_date" class="form-control" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="end_date" class="form-label">End Date</label>
-                        <input type="date" name="end_date" id="end_date" class="form-control" required>
-                    </div>
+                <h6>CHC Contact:</h6>
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="bi bi-person text-success me-2"></i>
+                        {{ chc.admin_name }}
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-telephone text-success me-2"></i>
+                        {{ chc.contact_number }}
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-geo-alt text-success me-2"></i>
+                        {{ chc.location }}
+                    </li>
+                    <li>
+                        <i class="bi bi-pin-map text-success me-2"></i>
+                        {{ chc.district }}, {{ chc.state }}
+                    </li>
+                </ul>
+                
+                <div class="alert alert-light small mt-3">
+                    <i class="bi bi-lightbulb me-2"></i>
+                    <strong>Tip:</strong> Contact the CHC directly if you need immediate assistance or have special requirements.
                 </div>
-
-                <h3 class="mb-4 mt-4" style="font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">Your Details</h3>
-
-                <div class="form-group">
-                    <label for="farmer_name" class="form-label">Full Name</label>
-                    <input type="text" name="farmer_name" id="farmer_name" class="form-control" placeholder="e.g. Ram Singh" required>
-                </div>
-
-                <div class="grid grid-cols-2" style="gap: 1rem;">
-                    <div class="form-group">
-                        <label for="farmer_contact" class="form-label">Mobile Number</label>
-                        <input type="tel" name="farmer_contact" id="farmer_contact" class="form-control" placeholder="10-digit mobile" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="farmer_email" class="form-label">Email Address</label>
-                        <input type="email" name="farmer_email" id="farmer_email" class="form-control" placeholder="name@example.com" required>
-                        <small class="text-muted">Booking confirmation will be sent here.</small>
-                    </div>
-                </div>
-
-                <div class="mt-4" style="display: flex; gap: 1rem;">
-                    <button type="submit" class="btn btn-primary">Submit Request</button>
-                    <a href="{{ url_for('public.machine_list', chc_id=machine.chc_id) }}" class="btn btn-secondary">Cancel</a>
-                </div>
-            </form>
+            </div>
         </div>
     </div>
 </div>
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const today = new Date().toISOString().split('T')[0];
+        const startDateInput = document.getElementById('start_date');
+        const endDateInput = document.getElementById('end_date');
+        
+        // Set minimum dates
+        startDateInput.min = today;
+        endDateInput.min = today;
+        
+        // Set default start date to today
+        startDateInput.value = today;
+        
+        // Calculate default end date (7 days from today)
+        const defaultEndDate = new Date();
+        defaultEndDate.setDate(defaultEndDate.getDate() + 7);
+        endDateInput.value = defaultEndDate.toISOString().split('T')[0];
+        
+        // Validate end date is after start date
+        startDateInput.addEventListener('change', function() {
+            endDateInput.min = this.value;
+            if (endDateInput.value < this.value) {
+                endDateInput.value = this.value;
+            }
+        });
+        
+        // Auto-fill farmer details if available in localStorage
+        const savedName = localStorage.getItem('farmer_name');
+        const savedContact = localStorage.getItem('farmer_contact');
+        const savedEmail = localStorage.getItem('farmer_email');
+        
+        if (savedName) document.getElementById('farmer_name').value = savedName;
+        if (savedContact) document.getElementById('farmer_contact').value = savedContact;
+        if (savedEmail) document.getElementById('farmer_email').value = savedEmail;
+        
+        // Save details on form submit
+        document.querySelector('form').addEventListener('submit', function() {
+            localStorage.setItem('farmer_name', document.getElementById('farmer_name').value);
+            localStorage.setItem('farmer_contact', document.getElementById('farmer_contact').value);
+            localStorage.setItem('farmer_email', document.getElementById('farmer_email').value);
+        });
+    });
+</script>
+{% endblock %}
 {% endblock %}

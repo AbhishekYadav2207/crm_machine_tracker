@@ -1,40 +1,396 @@
 {% extends "base.html" %}
 
+{% block title %}Create Booking - AgriMach{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-    <div class="card" style="max-width: 600px; margin: 0 auto;">
-        <div class="card-header">
-            <h2>Create New Booking</h2>
-        </div>
-        <div class="card-body">
-            <form method="POST">
-                <div class="form-group">
-                    <label for="machine_id" class="form-label">Select Machine</label>
-                    <select name="machine_id" id="machine_id" class="form-control" required>
-                        <option value="">-- Choose Machine --</option>
-                        {% for machine in machines %}
-                            <option value="{{ machine.machine_id }}">{{ machine.machine_name }} ({{ machine.status }})</option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="grid grid-cols-2" style="gap: 1rem;">
-                    <div class="form-group">
-                        <label for="start_date" class="form-label">Start Date</label>
-                        <input type="date" name="start_date" id="start_date" class="form-control" required>
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item">
+                    <a href="{{ url_for('chc.dashboard') }}">Dashboard</a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a href="{{ url_for('chc.manage_bookings') }}">Manage Bookings</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">
+                    Create Booking
+                </li>
+            </ol>
+        </nav>
+        
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h3 class="card-title mb-0">
+                    <i class="bi bi-calendar-plus me-2"></i>
+                    Create New Booking
+                </h3>
+                <p class="mb-0 small">For walk-in farmers at CHC counter</p>
+            </div>
+            
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('chc.create_booking') }}">
+                    <!-- Step 1: Select Machine -->
+                    <div class="mb-5">
+                        <h5 class="mb-3 border-bottom pb-2">
+                            <span class="badge bg-success me-2">1</span>
+                            Select Machine
+                        </h5>
+                        
+                        {% if machines %}
+                        <div class="row">
+                            <div class="col-md-8">
+                                <label for="machine_id" class="form-label">
+                                    Available Machines <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select" id="machine_id" name="machine_id" required>
+                                    <option value="">Select a machine...</option>
+                                    {% for machine in machines %}
+                                    <option value="{{ machine.machine_id }}">
+                                        {{ machine.machine_name }} ({{ machine.machine_code }}) - 
+                                        {{ machine.machine_type }} - 
+                                        Status: <span class="machine-status status-{{ machine.status|lower|replace(' ', '-') }}">
+                                            {{ machine.status }}
+                                        </span>
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mt-4 pt-2">
+                                    <button type="button" class="btn btn-outline-info w-100" 
+                                            data-bs-toggle="modal" data-bs-target="#availableMachinesModal">
+                                        <i class="bi bi-eye me-1"></i>View All Machines
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Quick Machine Status -->
+                        <div class="row mt-3">
+                            <div class="col-md-4">
+                                <div class="card border-success">
+                                    <div class="card-body text-center">
+                                        <h4 class="text-success mb-1">
+                                            {{ machines|selectattr('status', 'equalto', 'Idle')|list|length }}
+                                        </h4>
+                                        <p class="text-muted mb-0">Idle Machines</p>
+                                        <small class="text-success">Available for booking</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card border-warning">
+                                    <div class="card-body text-center">
+                                        <h4 class="text-warning mb-1">
+                                            {{ machines|selectattr('status', 'equalto', 'In Use')|list|length }}
+                                        </h4>
+                                        <p class="text-muted mb-0">In Use</p>
+                                        <small class="text-warning">Currently booked</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card border-danger">
+                                    <div class="card-body text-center">
+                                        <h4 class="text-danger mb-1">
+                                            {{ machines|selectattr('status', 'equalto', 'Maintenance')|list|length }}
+                                        </h4>
+                                        <p class="text-muted mb-0">Under Maintenance</p>
+                                        <small class="text-danger">Not available</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            No machines available for booking. Please add machines first.
+                        </div>
+                        {% endif %}
                     </div>
-                    <div class="form-group">
-                        <label for="end_date" class="form-label">End Date</label>
-                        <input type="date" name="end_date" id="end_date" class="form-control" required>
+                    
+                    <!-- Step 2: Farmer Details -->
+                    <div class="mb-5">
+                        <h5 class="mb-3 border-bottom pb-2">
+                            <span class="badge bg-success me-2">2</span>
+                            Farmer Details
+                        </h5>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="farmer_name" class="form-label">
+                                    Farmer Name <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control" id="farmer_name" 
+                                       name="farmer_name" required placeholder="Enter farmer's full name">
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="farmer_contact" class="form-label">
+                                    Contact Number <span class="text-danger">*</span>
+                                </label>
+                                <input type="tel" class="form-control" id="farmer_contact" 
+                                       name="farmer_contact" required placeholder="Enter mobile number">
+                            </div>
+                            
+                            <div class="col-md-12">
+                                <label for="farmer_email" class="form-label">
+                                    Email Address (Optional)
+                                </label>
+                                <input type="email" class="form-control" id="farmer_email" 
+                                       name="farmer_email" placeholder="Enter email for confirmation">
+                                <div class="form-text">
+                                    If provided, booking confirmation will be sent via email
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
-
-                <div class="mt-4" style="display: flex; gap: 1rem;">
-                    <button type="submit" class="btn btn-primary">Create Booking</button>
-                    <a href="{{ url_for('chc.manage_bookings') }}" class="btn btn-secondary">Cancel</a>
-                </div>
-            </form>
+                    
+                    <!-- Step 3: Select Dates -->
+                    <div class="mb-5">
+                        <h5 class="mb-3 border-bottom pb-2">
+                            <span class="badge bg-success me-2">3</span>
+                            Select Booking Dates
+                        </h5>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="start_date" class="form-label">
+                                    Start Date <span class="text-danger">*</span>
+                                </label>
+                                <input type="date" class="form-control" id="start_date" 
+                                       name="start_date" required min="{{ today }}">
+                                <div class="form-text">
+                                    The date when farmer will collect the machine
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="end_date" class="form-label">
+                                    End Date <span class="text-danger">*</span>
+                                </label>
+                                <input type="date" class="form-control" id="end_date" 
+                                       name="end_date" required min="{{ today }}">
+                                <div class="form-text">
+                                    The date when farmer will return the machine
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-12">
+                                <div class="alert alert-info">
+                                    <i class="bi bi-info-circle me-2"></i>
+                                    <strong>Note:</strong> This booking will be automatically approved since it's created by CHC admin.
+                                    The machine will be marked as "Approved" immediately.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Additional Information -->
+                    <div class="mb-5">
+                        <h5 class="mb-3 border-bottom pb-2">
+                            <i class="bi bi-chat-text me-2 text-success"></i>
+                            Additional Information
+                        </h5>
+                        
+                        <div class="mb-3">
+                            <label for="purpose" class="form-label">
+                                Purpose of Use (Optional)
+                            </label>
+                            <textarea class="form-control" id="purpose" name="purpose" 
+                                      rows="2" placeholder="e.g., Wheat harvesting, Land preparation, etc."></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="remarks" class="form-label">
+                                Remarks (Optional)
+                            </label>
+                            <textarea class="form-control" id="remarks" name="remarks" 
+                                      rows="2" placeholder="Any special instructions or notes..."></textarea>
+                        </div>
+                    </div>
+                    
+                    <!-- Submit Buttons -->
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('chc.manage_bookings') }}" class="btn btn-secondary me-md-2">
+                            <i class="bi bi-x-circle me-1"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-success" {% if not machines %}disabled{% endif %}>
+                            <i class="bi bi-check-circle me-1"></i>Create Booking
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 </div>
+
+<!-- Available Machines Modal -->
+<div class="modal fade" id="availableMachinesModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-cpu me-2"></i>
+                    Available Machines
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Select</th>
+                                <th>Machine Name</th>
+                                <th>Code</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Total Hours</th>
+                                <th>Last Used</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for machine in machines %}
+                            <tr>
+                                <td>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" 
+                                               name="modal_machine_id" value="{{ machine.machine_id }}"
+                                               id="machine_{{ machine.machine_id }}"
+                                               onclick="selectMachine('{{ machine.machine_id }}', '{{ machine.machine_name }} ({{ machine.machine_code }})')">
+                                    </div>
+                                </td>
+                                <td>{{ machine.machine_name }}</td>
+                                <td>{{ machine.machine_code }}</td>
+                                <td>{{ machine.machine_type }}</td>
+                                <td>
+                                    <span class="machine-status status-{{ machine.status|lower|replace(' ', '-') }}">
+                                        {{ machine.status }}
+                                    </span>
+                                </td>
+                                <td>{{ "%.1f"|format(machine.total_hours_used) }}</td>
+                                <td>
+                                    {% if machine.last_used_date %}
+                                        {{ machine.last_used_date.strftime('%d %b %Y') }}
+                                    {% else %}
+                                        Never
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-info" onclick="useSelectedMachine()">
+                    <i class="bi bi-check-circle me-1"></i>Use Selected Machine
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const today = new Date().toISOString().split('T')[0];
+        const startDateInput = document.getElementById('start_date');
+        const endDateInput = document.getElementById('end_date');
+        
+        // Set default dates
+        startDateInput.min = today;
+        endDateInput.min = today;
+        
+        // Set start date to today
+        startDateInput.value = today;
+        
+        // Set end date to 3 days from today
+        const defaultEndDate = new Date();
+        defaultEndDate.setDate(defaultEndDate.getDate() + 3);
+        endDateInput.value = defaultEndDate.toISOString().split('T')[0];
+        
+        // Validate end date is after start date
+        startDateInput.addEventListener('change', function() {
+            endDateInput.min = this.value;
+            if (endDateInput.value < this.value) {
+                endDateInput.value = this.value;
+            }
+        });
+        
+        // Calculate duration
+        function calculateDuration() {
+            const start = new Date(startDateInput.value);
+            const end = new Date(endDateInput.value);
+            const duration = Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
+            
+            // Show duration warning if more than 30 days
+            const durationElement = document.getElementById('durationInfo');
+            if (!durationElement) {
+                const infoDiv = document.createElement('div');
+                infoDiv.id = 'durationInfo';
+                infoDiv.className = 'mt-2';
+                endDateInput.parentNode.appendChild(infoDiv);
+            }
+            
+            document.getElementById('durationInfo').innerHTML = `
+                <div class="alert alert-${duration > 30 ? 'warning' : 'info'} small">
+                    <i class="bi bi-calendar me-1"></i>
+                    Duration: <strong>${duration} day${duration !== 1 ? 's' : ''}</strong>
+                    ${duration > 30 ? ' - Long duration bookings require special approval.' : ''}
+                </div>
+            `;
+        }
+        
+        startDateInput.addEventListener('change', calculateDuration);
+        endDateInput.addEventListener('change', calculateDuration);
+        
+        // Initial calculation
+        calculateDuration();
+    });
+    
+    function selectMachine(machineId, machineName) {
+        const radio = document.querySelector(`input[name="modal_machine_id"][value="${machineId}"]`);
+        if (radio) {
+            radio.checked = true;
+        }
+    }
+    
+    function useSelectedMachine() {
+        const selectedRadio = document.querySelector('input[name="modal_machine_id"]:checked');
+        if (selectedRadio) {
+            const machineId = selectedRadio.value;
+            const machineName = selectedRadio.closest('tr').querySelector('td:nth-child(2)').textContent;
+            
+            // Set the value in the main form
+            document.getElementById('machine_id').value = machineId;
+            
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('availableMachinesModal')).hide();
+            
+            // Show success message
+            alert(`Selected: ${machineName}`);
+        } else {
+            alert('Please select a machine first.');
+        }
+    }
+    
+    // Auto-fill farmer contact if available in localStorage
+    const savedContact = localStorage.getItem('last_farmer_contact');
+    if (savedContact && document.getElementById('farmer_contact')) {
+        document.getElementById('farmer_contact').value = savedContact;
+    }
+    
+    // Save contact on form submit
+    document.querySelector('form').addEventListener('submit', function() {
+        const contact = document.getElementById('farmer_contact').value;
+        if (contact) {
+            localStorage.setItem('last_farmer_contact', contact);
+        }
+    });
+</script>
+{% endblock %}
 {% endblock %}

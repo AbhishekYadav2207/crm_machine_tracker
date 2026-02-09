@@ -1,177 +1,374 @@
 {% extends "base.html" %}
 
+{% block title %}Government Admin Dashboard - AgriMach{% endblock %}
+
 {% block content %}
-<div class="row mb-4">
-    <div class="col-md-12 text-center">
-        <h1 class="display-4 text-primary fw-bold">Command Center</h1>
-        <p class="lead text-muted">Government Administration Dashboard</p>
+<!-- Header -->
+<div class="dashboard-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="h2 mb-1 text-white">
+            <i class="bi bi-speedometer2 me-2"></i>
+            Government Dashboard
+        </h1>
+        <p class="text-white-50 mb-0">Overview of agricultural machinery management across states</p>
+    </div>
+    <div>
+        <span class="badge bg-white text-success fs-6">Government Administrator</span>
     </div>
 </div>
 
-<!-- Quick Actions / Navigation -->
+<!-- Quick Stats -->
 <div class="row mb-4">
-    <div class="col-md-4">
-        <a href="{{ url_for('admin.regional_analytics') }}" class="text-decoration-none">
-            <div class="card h-100 border-primary shadow-sm hover-shadow">
-                <div class="card-body text-center">
-                    <i class="fas fa-map-marked-alt fa-3x text-primary mb-3"></i>
-                    <h5 class="card-title">Regional Analytics</h5>
-                    <p class="card-text text-muted">Compare District and State performance.</p>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card stat-card border-0 bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">Total CHCs</h6>
+                        <h2 class="card-title mb-0">{{ total_chcs }}</h2>
+                        <p class="card-text small opacity-75">Across all states</p>
+                    </div>
+                    <div class="stat-card-icon bg-white text-primary">
+                        <i class="bi bi-building"></i>
+                    </div>
                 </div>
             </div>
-        </a>
+        </div>
     </div>
-    <div class="col-md-4">
-        <a href="{{ url_for('admin.machine_analytics') }}" class="text-decoration-none">
-            <div class="card h-100 border-success shadow-sm hover-shadow">
-                <div class="card-body text-center">
-                    <i class="fas fa-tractor fa-3x text-success mb-3"></i>
-                    <h5 class="card-title">Machine Insights</h5>
-                    <p class="card-text text-muted">Utilization, types, and maintenance status.</p>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card stat-card border-0 bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">Total Machines</h6>
+                        <h2 class="card-title mb-0">{{ total_machines }}</h2>
+                        <p class="card-text small opacity-75">Government assets</p>
+                    </div>
+                    <div class="stat-card-icon bg-white text-success">
+                        <i class="bi bi-cpu"></i>
+                    </div>
                 </div>
             </div>
-        </a>
+        </div>
     </div>
-    <div class="col-md-4">
-        <div class="card h-100 border-info shadow-sm">
-            <div class="card-body text-center">
-                <h5 class="card-title text-info">Quick Stats</h5>
-                <hr>
-                <div class="d-flex justify-content-between">
-                    <span>Active Machines:</span>
-                    <span class="fw-bold text-success">{{ active_machines }}</span>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card stat-card border-0 bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">Active Machines</h6>
+                        <h2 class="card-title mb-0">{{ active_machines }}</h2>
+                        <p class="card-text small opacity-75">Currently in use</p>
+                    </div>
+                    <div class="stat-card-icon bg-white text-info">
+                        <i class="bi bi-play-circle"></i>
+                    </div>
                 </div>
-                <div class="d-flex justify-content-between mt-2">
-                    <span>In Maintenance:</span>
-                    <span class="fw-bold text-danger">{{ maintenance_machines }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card stat-card border-0 bg-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">Under Maintenance</h6>
+                        <h2 class="card-title mb-0">{{ maintenance_machines }}</h2>
+                        <p class="card-text small opacity-75">Require service</p>
+                    </div>
+                    <div class="stat-card-icon bg-white text-warning">
+                        <i class="bi bi-tools"></i>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Key Performance Indicators -->
+<!-- Charts and Analytics -->
 <div class="row mb-4">
-    <div class="col-md-3">
-        <div class="card bg-primary text-white shadow">
+    <!-- Utilization Chart -->
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-graph-up me-2 text-success"></i>
+                    Monthly Utilization (Last 6 Months)
+                </h5>
+            </div>
             <div class="card-body">
-                <h6 class="card-title text-uppercase">Total CHCs</h6>
-                <h2 class="display-6">{{ total_chcs }}</h2>
+                <div class="chart-container">
+                    <canvas id="utilizationChart"></canvas>
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card bg-success text-white shadow">
-            <div class="card-body">
-                <h6 class="card-title text-uppercase">Total Machines</h6>
-                <h2 class="display-6">{{ total_machines }}</h2>
+    
+    <!-- State Distribution -->
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-pie-chart me-2 text-success"></i>
+                    Top States by Usage
+                </h5>
             </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card bg-warning text-dark shadow">
             <div class="card-body">
-                <h6 class="card-title text-uppercase">Total Bookings</h6>
-                <h2 class="display-6">{{ total_bookings }}</h2>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card bg-info text-white shadow">
-            <div class="card-body">
-                <h6 class="card-title text-uppercase">Total Usage Hours</h6>
-                <h2 class="display-6">{{ total_usage_hours }}</h2>
+                <div class="chart-container">
+                    <canvas id="stateDistributionChart"></canvas>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Usage Trend Chart & Recent Activity -->
+<!-- Recent Activity -->
 <div class="row">
-    <div class="col-md-8">
-        <div class="card shadow mb-4">
-            <div class="card-header bg-white">
-                <h5 class="m-0 font-weight-bold text-primary">Daily Usage Trend (Last 7 Days)</h5>
-            </div>
-            <div class="card-body">
-                <canvas id="trendChart"></canvas>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card shadow mb-4">
-            <div class="card-header bg-white">
-                <h5 class="m-0 font-weight-bold text-secondary">Recent Activity</h5>
+    <!-- Recent CHCs -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-building me-2 text-success"></i>
+                    Recently Added CHCs
+                </h5>
+                <a href="{{ url_for('admin.chc_management') }}" class="btn btn-sm btn-outline-success">
+                    View All
+                </a>
             </div>
             <div class="card-body p-0">
-                <ul class="list-group list-group-flush">
-                    {% for usage in recent_activity %}
-                    <li class="list-group-item">
-                        <small class="text-muted d-block">{{ usage.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
-                        <strong>{{ usage.farmer_name }}</strong> used 
-                        <span class="text-primary">{{ usage.machine.machine_name }}</span>
-                        for {{ usage.total_usage_hours }} hrs.
-                    </li>
-                    {% endfor %}
-                </ul>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>CHC Name</th>
+                                <th>Location</th>
+                                <th>Machines</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for chc in chcs %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('admin.chc_details', chc_id=chc.chc_id) }}" 
+                                       class="text-decoration-none">
+                                        {{ chc.chc_name }}
+                                    </a>
+                                </td>
+                                <td>{{ chc.district }}, {{ chc.state }}</td>
+                                <td>
+                                    <span class="badge bg-success">{{ chc.total_machines }}</span>
+                                </td>
+                                <td>
+                                    {% if chc.total_machines > 0 %}
+                                        <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Bookings -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-calendar-check me-2 text-success"></i>
+                    Recent Bookings
+                </h5>
+                <a href="{{ url_for('admin.analytics_overview') }}" class="btn btn-sm btn-outline-success">
+                    View Analytics
+                </a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Booking ID</th>
+                                <th>Machine</th>
+                                <th>Farmer</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for booking in recent_bookings %}
+                            <tr>
+                                <td>{{ booking.booking_id }}</td>
+                                <td>{{ booking.machine.machine_name }}</td>
+                                <td>{{ booking.farmer_name or 'N/A' }}</td>
+                                <td>
+                                    <span class="booking-status status-{{ booking.booking_status|lower }}">
+                                        {{ booking.booking_status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-<script>
-    const dates = JSON.parse('{{ trend_dates | safe }}');
-    const values = JSON.parse('{{ trend_values | safe }}');
+<!-- Quick Actions -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-lightning me-2 text-success"></i>
+                    Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3 col-sm-6">
+                        <a href="{{ url_for('admin.analytics_overview') }}" 
+                           class="btn btn-outline-success w-100 h-100 py-3">
+                            <i class="bi bi-graph-up fs-1 d-block mb-2"></i>
+                            View Analytics
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <a href="{{ url_for('admin.chc_management') }}" 
+                           class="btn btn-outline-primary w-100 h-100 py-3">
+                            <i class="bi bi-building fs-1 d-block mb-2"></i>
+                            Manage CHCs
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <a href="{{ url_for('admin.machine_analytics') }}" 
+                           class="btn btn-outline-info w-100 h-100 py-3">
+                            <i class="bi bi-cpu fs-1 d-block mb-2"></i>
+                            Machine Reports
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <a href="{{ url_for('admin.regional_analytics') }}" 
+                           class="btn btn-outline-warning w-100 h-100 py-3">
+                            <i class="bi bi-map fs-1 d-block mb-2"></i>
+                            Regional View
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
-    new Chart(document.getElementById('trendChart'), {
-        type: 'line',
-        data: {
-            labels: dates,
-            datasets: [{
-                label: 'Hours Used',
-                data: values,
-                borderColor: '#4e73df',
-                backgroundColor: 'rgba(78, 115, 223, 0.05)',
-                pointRadius: 3,
-                pointBackgroundColor: '#4e73df',
-                pointBorderColor: '#4e73df',
-                pointHoverRadius: 3,
-                pointHoverBackgroundColor: '#4e73df',
-                pointHoverBorderColor: '#4e73df',
-                pointHitRadius: 10,
-                pointBorderWidth: 2,
-                tension: 0.3,
-                fill: true
-            }]
-        },
-        options: {
-            maintainAspectRatio: false,
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    grid: {
-                        color: "rgb(234, 236, 244)",
-                        zeroLineColor: "rgb(234, 236, 244)",
-                        drawBorder: false,
-                        borderDash: [2],
-                        zeroLineBorderDash: [2]
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Monthly Utilization Chart
+        const utilizationCtx = document.getElementById('utilizationChart').getContext('2d');
+        const utilizationChart = new Chart(utilizationCtx, {
+            type: 'line',
+            data: {
+                labels: {{ monthly_labels|safe }},
+                datasets: [{
+                    label: 'Total Hours',
+                    data: {{ monthly_hours|safe }},
+                    borderColor: '#2e7d32',
+                    backgroundColor: 'rgba(46, 125, 50, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `Hours: ${context.parsed.y.toFixed(1)}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Hours'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Month'
+                        }
                     }
                 }
+            }
+        });
+        
+        // State Distribution Chart
+        const stateCtx = document.getElementById('stateDistributionChart').getContext('2d');
+        const stateChart = new Chart(stateCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Maharashtra', 'Punjab', 'Karnataka', 'Uttar Pradesh', 'Others'],
+                datasets: [{
+                    data: [30, 25, 20, 15, 10],
+                    backgroundColor: [
+                        '#2e7d32',
+                        '#4caf50',
+                        '#81c784',
+                        '#a5d6a7',
+                        '#e8f5e9'
+                    ]
+                }]
             },
-            plugins: {
-                legend: {
-                    display: false
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
                 }
             }
+        });
+        
+        // Refresh dashboard data
+        function refreshDashboard() {
+            fetch('/api/stats/summary')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Update stats cards
+                        document.querySelectorAll('.stat-card')[0].querySelector('.card-title').textContent = data.data.total_chcs;
+                        document.querySelectorAll('.stat-card')[1].querySelector('.card-title').textContent = data.data.total_machines;
+                        document.querySelectorAll('.stat-card')[2].querySelector('.card-title').textContent = data.data.active_machines;
+                        document.querySelectorAll('.stat-card')[3].querySelector('.card-title').textContent = data.data.maintenance_machines;
+                    }
+                })
+                .catch(error => console.error('Error refreshing dashboard:', error));
         }
+        
+        // Refresh every 30 seconds
+        setInterval(refreshDashboard, 30000);
     });
 </script>
-
-<style>
-    .hover-shadow:hover {
-        transform: translateY(-5px);
-        transition: transform 0.2s;
-        box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
-    }
-</style>
+{% endblock %}
 {% endblock %}

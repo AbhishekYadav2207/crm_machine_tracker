@@ -2,16 +2,21 @@ from flask import Flask, render_template, redirect, url_for, flash, request
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import check_password_hash
 from config import Config
-from models import db, User
-from auth import login_manager
+from models.models import db, User
+from auth.auth import login_manager
+from routes import public, chc, admin, api
+from utils.security import add_security_headers, check_session_timeout
 import os
 from datetime import timedelta, datetime
-import json
-from security import add_security_headers, check_session_timeout
 
-# After app creation
+# Create Flask application
 app = Flask(__name__)
 app.config.from_object(Config)
+
+# Add context processor to make 'now' available in all templates
+@app.context_processor
+def inject_now():
+    return {'now': datetime.utcnow}
 
 # Enhanced session security
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY') or 'your-very-secure-secret-key-change-in-production'
@@ -23,7 +28,7 @@ app.config['REMEMBER_COOKIE_SECURE'] = True
 app.config['REMEMBER_COOKIE_HTTPONLY'] = True
 app.config['REMEMBER_COOKIE_DURATION'] = timedelta(days=7)
 
-# Register security middleware
+# Security middleware
 @app.before_request
 def before_request():
     """Check session timeout before each request"""
@@ -42,15 +47,10 @@ db.init_app(app)
 login_manager.init_app(app)
 
 # Register Blueprints
-from routes.public import public_bp
-from routes.chc import chc_bp
-from routes.admin import admin_bp
-from routes.api import api_bp
-
-app.register_blueprint(public_bp)
-app.register_blueprint(chc_bp)
-app.register_blueprint(admin_bp)
-app.register_blueprint(api_bp)
+app.register_blueprint(public.public_bp)
+app.register_blueprint(chc.chc_bp)
+app.register_blueprint(admin.admin_bp)
+app.register_blueprint(api.api_bp)
 
 # Login Route
 @app.route('/login', methods=['GET', 'POST'])
@@ -64,7 +64,7 @@ def login():
     if request.method == 'POST':
         username = request.form.get('username')
         password = request.form.get('password')
-        remember = request.form.get('remember')  # Add remember me option
+        remember = request.form.get('remember')
         
         user = User.query.filter_by(username=username).first()
         
@@ -89,9 +89,7 @@ def login():
 @app.route('/logout')
 @login_required
 def logout():
-    # Clear user data from session
     logout_user()
-    # Add security headers to prevent caching
     response = redirect(url_for('public.index'))
     response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
     response.headers['Pragma'] = 'no-cache'

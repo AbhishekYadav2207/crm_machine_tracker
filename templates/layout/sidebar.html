@@ -1,0 +1,172 @@
+<nav class="col-md-3 col-lg-2 d-md-block bg-dark sidebar collapse" id="sidebarMenu">
+    <div class="position-sticky pt-3">
+        <div class="sidebar-sticky">
+            <h6 class="sidebar-heading px-3 mt-4 mb-1 text-muted text-uppercase">
+                <span>Navigation</span>
+            </h6>
+            
+            <ul class="nav flex-column">
+                {% if current_user.role == 'GOVT_ADMIN' %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}" 
+                           href="{{ url_for('admin.dashboard') }}">
+                            <i class="bi bi-speedometer2 me-2"></i>
+                            Dashboard
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'admin.chc_management' %}active{% endif %}" 
+                           href="{{ url_for('admin.chc_management') }}">
+                            <i class="bi bi-building me-2"></i>
+                            CHC Management
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'analytics' in request.endpoint %}active{% endif %}" 
+                           data-bs-toggle="collapse" href="#analyticsCollapse">
+                            <i class="bi bi-graph-up me-2"></i>
+                            Analytics
+                        </a>
+                        <div class="collapse {% if 'analytics' in request.endpoint %}show{% endif %}" id="analyticsCollapse">
+                            <ul class="nav flex-column ms-4">
+                                <li class="nav-item">
+                                    <a class="nav-link {% if request.endpoint == 'admin.analytics_overview' %}active{% endif %}" 
+                                       href="{{ url_for('admin.analytics_overview') }}">
+                                        <i class="bi bi-bar-chart me-2"></i>
+                                        Overview
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link {% if request.endpoint == 'admin.regional_analytics' %}active{% endif %}" 
+                                       href="{{ url_for('admin.regional_analytics') }}">
+                                        <i class="bi bi-geo-alt me-2"></i>
+                                        Regional
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link {% if request.endpoint == 'admin.machine_analytics' %}active{% endif %}" 
+                                       href="{{ url_for('admin.machine_analytics') }}">
+                                        <i class="bi bi-cpu me-2"></i>
+                                        Machines
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="nav-link" href="#">
+                            <i class="bi bi-file-earmark-text me-2"></i>
+                            Reports
+                        </a>
+                    </li>
+                    
+                {% elif current_user.role == 'CHC_ADMIN' %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'chc.dashboard' %}active{% endif %}" 
+                           href="{{ url_for('chc.dashboard') }}">
+                            <i class="bi bi-speedometer2 me-2"></i>
+                            Dashboard
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'chc.machine_list' %}active{% endif %}" 
+                           href="{{ url_for('chc.machine_list') }}">
+                            <i class="bi bi-cpu me-2"></i>
+                            Machines
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'booking' in request.endpoint %}active{% endif %}" 
+                           data-bs-toggle="collapse" href="#bookingsCollapse">
+                            <i class="bi bi-calendar-check me-2"></i>
+                            Bookings
+                        </a>
+                        <div class="collapse {% if 'booking' in request.endpoint %}show{% endif %}" id="bookingsCollapse">
+                            <ul class="nav flex-column ms-4">
+                                <li class="nav-item">
+                                    <a class="nav-link {% if request.endpoint == 'chc.manage_bookings' %}active{% endif %}" 
+                                       href="{{ url_for('chc.manage_bookings') }}">
+                                        <i class="bi bi-list-check me-2"></i>
+                                        Manage Bookings
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link {% if request.endpoint == 'chc.create_booking' %}active{% endif %}" 
+                                       href="{{ url_for('chc.create_booking') }}">
+                                        <i class="bi bi-plus-circle me-2"></i>
+                                        Create Booking
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'chc.usage_history' %}active{% endif %}" 
+                           href="{{ url_for('chc.usage_history') }}">
+                            <i class="bi bi-clock-history me-2"></i>
+                            Usage History
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'chc.reports' %}active{% endif %}" 
+                           href="{{ url_for('chc.reports') }}">
+                            <i class="bi bi-file-earmark-text me-2"></i>
+                            Reports
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+            
+            <h6 class="sidebar-heading px-3 mt-4 mb-1 text-muted text-uppercase">
+                <span>Quick Actions</span>
+            </h6>
+            
+            <ul class="nav flex-column">
+                {% if current_user.role == 'CHC_ADMIN' %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('chc.add_machine') }}">
+                            <i class="bi bi-plus-circle me-2"></i>
+                            Add Machine
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('chc.create_booking') }}">
+                            <i class="bi bi-calendar-plus me-2"></i>
+                            New Booking
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+            
+            <div class="px-3 mt-4">
+                <div class="card bg-secondary text-white">
+                    <div class="card-body">
+                        <h6 class="card-title">CHC Info</h6>
+                        {% if current_user.role == 'CHC_ADMIN' %}
+                            <p class="card-text small mb-1">
+                                <strong>{{ current_user.chc.chc_name }}</strong>
+                            </p>
+                            <p class="card-text small mb-1">
+                                {{ current_user.chc.location }}, {{ current_user.chc.district }}
+                            </p>
+                            <p class="card-text small mb-1">
+                                Contact: {{ current_user.chc.contact_number }}
+                            </p>
+                        {% else %}
+                            <p class="card-text small">
+                                Government Administrator
+                            </p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>

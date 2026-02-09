@@ -8,18 +8,18 @@ class CHC(db.Model):
     __tablename__ = 'chc'
     chc_id = db.Column(db.Integer, primary_key=True)
     chc_name = db.Column(db.String(100), nullable=False)
-    state = db.Column(db.String(50), nullable=True) # Added for Analytics
-    district = db.Column(db.String(50), nullable=True) # Added for Analytics
-    location = db.Column(db.String(100), nullable=False) # Specific Village/Area
+    state = db.Column(db.String(50), nullable=True)
+    district = db.Column(db.String(50), nullable=True)
+    location = db.Column(db.String(100), nullable=False)
     pincode = db.Column(db.String(10), nullable=False)
     admin_name = db.Column(db.String(100), nullable=False)
     contact_number = db.Column(db.String(20), nullable=False)
     email = db.Column(db.String(120), nullable=False)
     total_machines = db.Column(db.Integer, default=0)
 
-    machines = db.relationship('Machine', backref='chc', lazy=True)
-    users = db.relationship('User', backref='chc', lazy=True)
-    bookings = db.relationship('Booking', backref='chc', lazy=True)
+    machines = db.relationship('Machine', backref='chc', lazy=True, cascade='all, delete-orphan')
+    users = db.relationship('User', backref='chc', lazy=True, cascade='all, delete-orphan')
+    bookings = db.relationship('Booking', backref='chc', lazy=True, cascade='all, delete-orphan')
 
 class Machine(db.Model):
     __tablename__ = 'machine'
@@ -28,7 +28,7 @@ class Machine(db.Model):
     machine_name = db.Column(db.String(100), nullable=False)
     machine_type = db.Column(db.String(50), nullable=False)
     purchase_year = db.Column(db.Integer, nullable=False)
-    status = db.Column(db.String(20), default='Idle') # Idle, In Use, Maintenance
+    status = db.Column(db.String(20), default='Idle')  # Idle, In Use, Maintenance
     chc_id = db.Column(db.Integer, db.ForeignKey('chc.chc_id'), nullable=False)
     
     total_hours_used = db.Column(db.Numeric(10, 2), default=0.0)
@@ -38,8 +38,8 @@ class Machine(db.Model):
     last_used_date = db.Column(db.Date, nullable=True)
     last_serviced_date = db.Column(db.Date, nullable=True)
 
-    bookings = db.relationship('Booking', backref='machine', lazy=True)
-    usages = db.relationship('MachineUsage', backref='machine', lazy=True)
+    bookings = db.relationship('Booking', backref='machine', lazy=True, cascade='all, delete-orphan')
+    usages = db.relationship('MachineUsage', backref='machine', lazy=True, cascade='all, delete-orphan')
 
 class User(UserMixin, db.Model):
     __tablename__ = 'users'
@@ -47,12 +47,13 @@ class User(UserMixin, db.Model):
     full_name = db.Column(db.String(100), nullable=False)
     username = db.Column(db.String(50), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
-    role = db.Column(db.String(20), nullable=False) # CHC_ADMIN, GOVT_ADMIN
+    role = db.Column(db.String(20), nullable=False)  # CHC_ADMIN, GOVT_ADMIN
     chc_id = db.Column(db.Integer, db.ForeignKey('chc.chc_id'), nullable=True)
     email = db.Column(db.String(120), nullable=True)
     phone_no = db.Column(db.String(20), nullable=True)
     designation = db.Column(db.String(50), nullable=True)
     last_login = db.Column(db.DateTime, nullable=True)
+    is_active = db.Column(db.Boolean, default=True)
 
     def get_id(self):
         return str(self.user_id)
@@ -65,7 +66,7 @@ class Booking(db.Model):
     booking_date = db.Column(db.Date, nullable=False, default=datetime.utcnow)
     start_date = db.Column(db.Date, nullable=False)
     end_date = db.Column(db.Date, nullable=False)
-    booking_status = db.Column(db.String(20), default='Pending') # Pending, Approved, Rejected, Completed
+    booking_status = db.Column(db.String(20), default='Pending')  # Pending, Approved, Rejected, Completed, Active
     approved_by = db.Column(db.Integer, db.ForeignKey('users.user_id'), nullable=True)
     
     # Farmer Details for Public Booking
@@ -74,8 +75,9 @@ class Booking(db.Model):
     farmer_email = db.Column(db.String(120), nullable=True)
     
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-    usages = db.relationship('MachineUsage', backref='booking', lazy=True)
+    usages = db.relationship('MachineUsage', backref='booking', lazy=True, cascade='all, delete-orphan')
 
 class MachineUsage(db.Model):
     __tablename__ = 'machine_usage'
@@ -92,6 +94,7 @@ class MachineUsage(db.Model):
     total_usage_hours = db.Column(db.Numeric(5, 2), nullable=False)
     purpose = db.Column(db.String(200), nullable=True)
     crop_type = db.Column(db.String(50), nullable=True)
-    field_area_covered = db.Column(db.Numeric(10, 2), nullable=True) # in acres/hectares
+    field_area_covered = db.Column(db.Numeric(10, 2), nullable=True)  # in acres/hectares
     remarks = db.Column(db.String(255), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

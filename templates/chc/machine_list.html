@@ -1,0 +1,448 @@
+{% extends "base.html" %}
+
+{% block title %}Machines - {{ chc.chc_name }} - AgriMach{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h2 mb-1">
+            <i class="bi bi-cpu me-2 text-success"></i>
+            Machines
+        </h1>
+        <p class="text-muted mb-0">{{ chc.chc_name }} - {{ chc.location }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('chc.add_machine') }}" class="btn btn-success">
+            <i class="bi bi-plus-circle me-1"></i>Add New Machine
+        </a>
+    </div>
+</div>
+
+<!-- Status Filters -->
+<div class="card shadow mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-8">
+                <div class="btn-group" role="group">
+                    <a href="?status=all" class="btn btn-outline-secondary {% if not request.args.get('status') or request.args.get('status') == 'all' %}active{% endif %}">
+                        All Machines ({{ machines|length }})
+                    </a>
+                    <a href="?status=idle" class="btn btn-outline-primary {% if request.args.get('status') == 'idle' %}active{% endif %}">
+                        Idle ({{ machines|selectattr('status', 'equalto', 'Idle')|list|length }})
+                    </a>
+                    <a href="?status=in_use" class="btn btn-outline-success {% if request.args.get('status') == 'in_use' %}active{% endif %}">
+                        In Use ({{ machines|selectattr('status', 'equalto', 'In Use')|list|length }})
+                    </a>
+                    <a href="?status=maintenance" class="btn btn-outline-warning {% if request.args.get('status') == 'maintenance' %}active{% endif %}">
+                        Maintenance ({{ machines|selectattr('status', 'equalto', 'Maintenance')|list|length }})
+                    </a>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="input-group">
+                    <input type="text" class="form-control" placeholder="Search machines..." id="machineSearch">
+                    <button class="btn btn-outline-secondary" type="button">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if machines %}
+<!-- Machines Grid -->
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-4">
+    {% for machine in machines %}
+    <div class="col">
+        <div class="card h-100 shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-truck me-2"></i>
+                    {{ machine.machine_name }}
+                </h5>
+                <span class="machine-status status-{{ machine.status|lower|replace(' ', '-') }}">
+                    {{ machine.status }}
+                </span>
+            </div>
+            
+            <div class="card-body">
+                <table class="table table-sm mb-3">
+                    <tr>
+                        <th width="40%">Code:</th>
+                        <td>{{ machine.machine_code }}</td>
+                    </tr>
+                    <tr>
+                        <th>Type:</th>
+                        <td>{{ machine.machine_type }}</td>
+                    </tr>
+                    <tr>
+                        <th>Year:</th>
+                        <td>{{ machine.purchase_year }}</td>
+                    </tr>
+                    <tr>
+                        <th>Total Hours:</th>
+                        <td>{{ "%.1f"|format(machine.total_hours_used) }}</td>
+                    </tr>
+                    <tr>
+                        <th>Avg Monthly:</th>
+                        <td>{{ "%.1f"|format(machine.avg_monthly_usage) }}</td>
+                    </tr>
+                    <tr>
+                        <th>Last Used:</th>
+                        <td>
+                            {% if machine.last_used_date %}
+                                {{ machine.last_used_date.strftime('%d %b %Y') }}
+                            {% else %}
+                                <span class="text-muted">Never</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Last Serviced:</th>
+                        <td>
+                            {% if machine.last_serviced_date %}
+                                {{ machine.last_serviced_date.strftime('%d %b %Y') }}
+                            {% else %}
+                                <span class="text-danger">Never</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+                
+                <!-- Utilization Progress -->
+                <div class="mb-3">
+                    <small class="text-muted d-block mb-1">Utilization</small>
+                    <div class="progress progress-sm">
+                        {% set utilization = (machine.total_hours_used / 1000) * 100 %}
+                        <div class="progress-bar bg-success" 
+                             style="width: {{ [utilization, 100]|min|int }}%">
+                        </div>
+                    </div>
+                    <small class="text-muted">{{ [utilization, 100]|min|int }}% utilized</small>
+                </div>
+            </div>
+            
+            <div class="card-footer">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('chc.machine_details', machine_id=machine.machine_id) }}" 
+                       class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-eye me-1"></i>View Details
+                    </a>
+                    
+                    <div class="btn-group w-100" role="group">
+                        <a href="{{ url_for('chc.edit_machine', machine_id=machine.machine_id) }}" 
+                           class="btn btn-outline-warning btn-sm">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        
+                        <form method="POST" action="{{ url_for('chc.update_machine_status', machine_id=machine.machine_id) }}" 
+                              class="d-inline">
+                            <input type="hidden" name="status" value="{% if machine.status == 'Idle' %}In Use{% elif machine.status == 'In Use' %}Maintenance{% else %}Idle{% endif %}">
+                            <button type="submit" class="btn btn-outline-info btn-sm" title="Toggle Status">
+                                <i class="bi bi-arrow-repeat"></i>
+                            </button>
+                        </form>
+                        
+                        <button type="button" class="btn btn-outline-danger btn-sm" 
+                                onclick="confirmDelete({{ machine.machine_id }}, '{{ machine.machine_name }}')">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Machine Statistics -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-light">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-bar-chart me-2 text-success"></i>
+            Machine Statistics
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <canvas id="machineTypeChart" height="200"></canvas>
+            </div>
+            <div class="col-md-6">
+                <canvas id="machineStatusChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Machines Table View -->
+<div class="card shadow">
+    <div class="card-header bg-light">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-table me-2 text-success"></i>
+            Detailed View
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="machinesTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>Machine Name</th>
+                        <th>Code</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Total Hours</th>
+                        <th>Last Used</th>
+                        <th>Avg Monthly</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for machine in machines %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="flex-shrink-0 me-2">
+                                    <i class="bi bi-truck text-success"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold">{{ machine.machine_name }}</div>
+                                    <small class="text-muted">Year: {{ machine.purchase_year }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ machine.machine_code }}</td>
+                        <td>{{ machine.machine_type }}</td>
+                        <td>
+                            <span class="machine-status status-{{ machine.status|lower|replace(' ', '-') }}">
+                                {{ machine.status }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="text-center">
+                                <strong>{{ "%.1f"|format(machine.total_hours_used) }}</strong><br>
+                                <small class="text-muted">hours</small>
+                            </div>
+                        </td>
+                        <td>
+                            {% if machine.last_used_date %}
+                                {{ machine.last_used_date.strftime('%d %b %Y') }}
+                            {% else %}
+                                <span class="text-muted">Never</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ "%.1f"|format(machine.avg_monthly_usage) }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('chc.machine_details', machine_id=machine.machine_id) }}" 
+                                   class="btn btn-outline-primary" title="View Details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ url_for('chc.edit_machine', machine_id=machine.machine_id) }}" 
+                                   class="btn btn-outline-warning" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <button class="btn btn-outline-info" title="Quick Status"
+                                        data-bs-toggle="dropdown">
+                                    <i class="bi bi-gear"></i>
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li>
+                                        <form method="POST" action="{{ url_for('chc.update_machine_status', machine_id=machine.machine_id) }}">
+                                            <input type="hidden" name="status" value="Idle">
+                                            <button type="submit" class="dropdown-item">
+                                                <i class="bi bi-pause me-2"></i>Mark as Idle
+                                            </button>
+                                        </form>
+                                    </li>
+                                    <li>
+                                        <form method="POST" action="{{ url_for('chc.update_machine_status', machine_id=machine.machine_id) }}">
+                                            <input type="hidden" name="status" value="In Use">
+                                            <button type="submit" class="dropdown-item">
+                                                <i class="bi bi-play me-2"></i>Mark as In Use
+                                            </button>
+                                        </form>
+                                    </li>
+                                    <li>
+                                        <form method="POST" action="{{ url_for('chc.update_machine_status', machine_id=machine.machine_id) }}">
+                                            <input type="hidden" name="status" value="Maintenance">
+                                            <button type="submit" class="dropdown-item">
+                                                <i class="bi bi-tools me-2"></i>Mark for Maintenance
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- No Machines Found -->
+<div class="text-center py-5">
+    <div class="mb-4">
+        <i class="bi bi-cpu text-muted icon-lg"></i>
+    </div>
+    <h3 class="text-muted mb-3">No Machines Found</h3>
+    <p class="text-muted mb-4">
+        {% if request.args.get('status') %}
+            No machines found with status "{{ request.args.get('status') }}"
+        {% else %}
+            No machines are currently registered in this CHC.
+        {% endif %}
+    </p>
+    <a href="{{ url_for('chc.add_machine') }}" class="btn btn-success btn-lg">
+        <i class="bi bi-plus-circle me-1"></i>Add Your First Machine
+    </a>
+</div>
+{% endif %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Machine Type Chart
+        const typeData = {};
+        {% for machine in machines %}
+            const type = '{{ machine.machine_type }}';
+            typeData[type] = (typeData[type] || 0) + 1;
+        {% endfor %}
+        
+        const typeLabels = Object.keys(typeData);
+        const typeCounts = Object.values(typeData);
+        
+        const typeCtx = document.getElementById('machineTypeChart').getContext('2d');
+        new Chart(typeCtx, {
+            type: 'bar',
+            data: {
+                labels: typeLabels,
+                datasets: [{
+                    label: 'Number of Machines',
+                    data: typeCounts,
+                    backgroundColor: '#2e7d32'
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+        
+        // Machine Status Chart
+        const statusData = {
+            'Idle': {{ machines|selectattr('status', 'equalto', 'Idle')|list|length }},
+            'In Use': {{ machines|selectattr('status', 'equalto', 'In Use')|list|length }},
+            'Maintenance': {{ machines|selectattr('status', 'equalto', 'Maintenance')|list|length }}
+        };
+        
+        const statusCtx = document.getElementById('machineStatusChart').getContext('2d');
+        new Chart(statusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Idle', 'In Use', 'Maintenance'],
+                datasets: [{
+                    data: [statusData['Idle'], statusData['In Use'], statusData['Maintenance']],
+                    backgroundColor: ['#e3f2fd', '#e8f5e9', '#ffebee'],
+                    borderColor: ['#1565c0', '#2e7d32', '#c62828'],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+        
+        // Search functionality
+        const searchInput = document.getElementById('machineSearch');
+        const machineCards = document.querySelectorAll('.col');
+        const tableRows = document.querySelectorAll('#machinesTable tbody tr');
+        
+        searchInput.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            
+            // Filter cards
+            machineCards.forEach(card => {
+                const text = card.textContent.toLowerCase();
+                if (text.includes(searchTerm)) {
+                    card.style.display = '';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+            
+            // Filter table rows
+            tableRows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                if (text.includes(searchTerm)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+        
+        // Sort table by column
+        const table = document.getElementById('machinesTable');
+        const headers = table.querySelectorAll('th');
+        
+        headers.forEach((header, index) => {
+            if (index < headers.length - 1) { // Skip actions column
+                header.style.cursor = 'pointer';
+                header.addEventListener('click', () => {
+                    sortTable(index);
+                });
+            }
+        });
+        
+        function sortTable(column) {
+            const tbody = table.querySelector('tbody');
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            
+            rows.sort((a, b) => {
+                const aText = a.children[column].textContent.trim();
+                const bText = b.children[column].textContent.trim();
+                
+                // Handle numeric values
+                if (!isNaN(aText) && !isNaN(bText)) {
+                    return parseFloat(aText) - parseFloat(bText);
+                }
+                
+                // Handle dates
+                if (Date.parse(aText) && Date.parse(bText)) {
+                    return new Date(aText) - new Date(bText);
+                }
+                
+                // Default text comparison
+                return aText.localeCompare(bText);
+            });
+            
+            // Clear and re-append sorted rows
+            tbody.innerHTML = '';
+            rows.forEach(row => tbody.appendChild(row));
+        }
+    });
+    
+    function confirmDelete(machineId, machineName) {
+        if (confirm(`Are you sure you want to delete "${machineName}"?\n\nThis action cannot be undone.`)) {
+            // In production, make an AJAX call
+            window.location.href = `/chc/machines/delete/${machineId}`;
+        }
+    }
+</script>
+{% endblock %}
+{% endblock %}

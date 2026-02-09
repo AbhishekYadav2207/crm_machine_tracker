@@ -1,168 +1,515 @@
 {% extends "base.html" %}
 
+{% block title %}Manage Bookings - AgriMach{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-        <h1>Manage Bookings</h1>
-        <a href="{{ url_for('chc.create_booking') }}" class="btn btn-primary">New Internal Booking</a>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h2 mb-1">
+            <i class="bi bi-calendar-check me-2 text-success"></i>
+            Manage Bookings
+        </h1>
+        <p class="text-muted mb-0">Approve, reject, and manage machinery bookings</p>
     </div>
-
-    <!-- Status Tabs/Sections -->
-    
-    <!-- 1. APPROVED (Ready for Allotment) - Priority -->
-    {% set approved_bookings = bookings|selectattr('booking_status', 'equalto', 'Approved')|list %}
-    {% if approved_bookings %}
-    <div class="card mb-4" style="border-left: 5px solid var(--secondary-color);">
-        <div class="card-header bg-white">
-            <h3 style="color: var(--secondary-color);">Ready for Handover (Approved)</h3>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-container shadow-none">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Machine</th>
-                            <th>Farmer</th>
-                            <th>Scheduled Dates</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for booking in approved_bookings %}
-                        <tr>
-                            <td>#{{ booking.booking_id }}</td>
-                            <td>{{ booking.machine.machine_name }}</td>
-                            <td>{{ booking.farmer_name or 'N/A' }}<br><small>{{ booking.farmer_contact }}</small></td>
-                            <td>{{ booking.start_date }}</td>
-                            <td>
-                                <a href="{{ url_for('chc.handover_machine', booking_id=booking.booking_id) }}" class="btn btn-sm btn-primary">Allot / Handover</a>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+    <div>
+        <a href="{{ url_for('chc.create_booking') }}" class="btn btn-success">
+            <i class="bi bi-plus-circle me-1"></i>Create Booking
+        </a>
     </div>
-    {% endif %}
-
-    <!-- 2. ACTIVE (Currently In Use) -->
-    {% set active_bookings = bookings|selectattr('booking_status', 'equalto', 'Active')|list %}
-    {% if active_bookings %}
-    <div class="card mb-4" style="border-left: 5px solid var(--primary-color);">
-        <div class="card-header bg-white">
-            <h3 style="color: var(--primary-color);">Currently In Use (Active)</h3>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-container shadow-none">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Machine</th>
-                            <th>Farmer</th>
-                            <th>Expected Return</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for booking in active_bookings %}
-                        <tr>
-                            <td>#{{ booking.booking_id }}</td>
-                            <td>{{ booking.machine.machine_name }}</td>
-                            <td>{{ booking.farmer_name or 'N/A' }}<br><small>{{ booking.farmer_contact }}</small></td>
-                            <td>{{ booking.end_date }}</td>
-                            <td>
-                                <a href="{{ url_for('chc.record_usage_for_booking', booking_id=booking.booking_id) }}" class="btn btn-sm btn-success">Receive & Complete</a>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- 3. PENDING (Needs Approval) -->
-    {% set pending_bookings = bookings|selectattr('booking_status', 'equalto', 'Pending')|list %}
-    <div class="card mb-4">
-        <div class="card-header">
-            <h3>Pending Requests</h3>
-        </div>
-        <div class="card-body p-0">
-            {% if pending_bookings %}
-            <div class="table-container shadow-none">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Machine</th>
-                            <th>Farmer</th>
-                            <th>Dates</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for booking in pending_bookings %}
-                        <tr>
-                            <td>#{{ booking.booking_id }}</td>
-                            <td>{{ booking.machine.machine_name }}</td>
-                            <td>{{ booking.farmer_name }}</td>
-                            <td>{{ booking.start_date }} to {{ booking.end_date }}</td>
-                            <td>
-                                <a href="{{ url_for('chc.booking_action', booking_id=booking.booking_id, action='approve') }}" class="btn btn-sm btn-success">Approve</a>
-                                <a href="{{ url_for('chc.booking_action', booking_id=booking.booking_id, action='reject') }}" class="btn btn-sm btn-danger">Reject</a>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-                <div class="p-4 text-muted text-center">No pending requests.</div>
-            {% endif %}
-        </div>
-    </div>
-
-    <!-- 4. HISTORY -->
-    {% set history_bookings = bookings|selectattr('booking_status', 'in', ['Completed', 'Rejected'])|list %}
-    <div class="card collapsed-card">
-        <div class="card-header">
-            <h3>Booking History</h3>
-        </div>
-        <div class="card-body p-0">
-            {% if history_bookings %}
-            <div class="table-container shadow-none">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Machine</th>
-                            <th>Farmer</th>
-                            <th>Status</th>
-                            <th>Date</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for booking in history_bookings %}
-                        <tr>
-                            <td>#{{ booking.booking_id }}</td>
-                            <td>{{ booking.machine.machine_name }}</td>
-                            <td>{{ booking.farmer_name }}</td>
-                            <td><span class="badge">{{ booking.booking_status }}</span></td>
-                            <td>{{ booking.end_date }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-                <div class="p-4 text-center text-muted">No history available.</div>
-            {% endif %}
-        </div>
-    </div>
-
 </div>
+
+<!-- Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 bg-primary text-white">
+            <div class="card-body text-center py-3">
+                <h2 class="mb-0">{{ total_bookings }}</h2>
+                <p class="mb-0">Total Bookings</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 bg-warning text-dark">
+            <div class="card-body text-center py-3">
+                <h2 class="mb-0">{{ pending_bookings }}</h2>
+                <p class="mb-0">Pending Approval</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 bg-success text-white">
+            <div class="card-body text-center py-3">
+                <h2 class="mb-0">{{ active_bookings }}</h2>
+                <p class="mb-0">Active Now</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 bg-info text-white">
+            <div class="card-body text-center py-3">
+                <h2 class="mb-0">{{ bookings|selectattr('booking_status', 'equalto', 'Completed')|list|length }}</h2>
+                <p class="mb-0">Completed</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card shadow mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="btn-group w-100" role="group">
+                    <a href="?status=all" class="btn btn-outline-secondary {% if status_filter == 'all' %}active{% endif %}">
+                        All ({{ total_bookings }})
+                    </a>
+                    <a href="?status=Pending" class="btn btn-outline-warning {% if status_filter == 'Pending' %}active{% endif %}">
+                        Pending ({{ pending_bookings }})
+                    </a>
+                    <a href="?status=Approved" class="btn btn-outline-info {% if status_filter == 'Approved' %}active{% endif %}">
+                        Approved ({{ bookings|selectattr('booking_status', 'equalto', 'Approved')|list|length }})
+                    </a>
+                    <a href="?status=Active" class="btn btn-outline-success {% if status_filter == 'Active' %}active{% endif %}">
+                        Active ({{ active_bookings }})
+                    </a>
+                    <a href="?status=Completed" class="btn btn-outline-primary {% if status_filter == 'Completed' %}active{% endif %}">
+                        Completed ({{ bookings|selectattr('booking_status', 'equalto', 'Completed')|list|length }})
+                    </a>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text">
+                        <i class="bi bi-calendar"></i>
+                    </span>
+                    <input type="date" class="form-control" id="dateFilter" value="{{ now().strftime('%Y-%m-%d') }}">
+                    <button class="btn btn-outline-secondary" onclick="filterByDate()">
+                        Filter by Date
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if bookings %}
+<!-- Bookings Table -->
+<div class="card shadow">
+    <div class="card-header bg-light">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-list me-2 text-success"></i>
+            Bookings
+            {% if status_filter != 'all' %}
+            <span class="text-muted">(Status: {{ status_filter }})</span>
+            {% endif %}
+        </h5>
+    </div>
+    
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Booking ID</th>
+                        <th>Machine</th>
+                        <th>Farmer Details</th>
+                        <th>Dates</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in bookings %}
+                    <tr>
+                        <td>
+                            <strong>{{ booking.booking_id }}</strong><br>
+                            <small class="text-muted">
+                                {% if booking.farmer_email %}
+                                <i class="bi bi-envelope"></i> Email Sent
+                                {% endif %}
+                            </small>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="flex-shrink-0 me-2">
+                                    <i class="bi bi-truck text-success"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold">{{ booking.machine.machine_name }}</div>
+                                    <small class="text-muted">{{ booking.machine.machine_code }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="small">
+                                <div class="fw-bold">{{ booking.farmer_name or 'N/A' }}</div>
+                                <div><i class="bi bi-telephone me-1"></i>{{ booking.farmer_contact or 'N/A' }}</div>
+                                {% if booking.farmer_email %}
+                                <div><i class="bi bi-envelope me-1"></i>{{ booking.farmer_email }}</div>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="small">
+                                <div>From: {{ booking.start_date.strftime('%d %b %Y') }}</div>
+                                <div>To: {{ booking.end_date.strftime('%d %b %Y') }}</div>
+                                <div>
+                                    {% set days_diff = (booking.end_date - booking.start_date).days %}
+                                    <span class="badge bg-info">{{ days_diff + 1 }} days</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="booking-status status-{{ booking.booking_status|lower }}">
+                                {{ booking.booking_status }}
+                            </span>
+                            {% if booking.approved_by %}
+                            <div class="small text-muted mt-1">
+                                Approved by Admin
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <small>{{ booking.created_at.strftime('%d %b %Y') }}</small><br>
+                            <small class="text-muted">{{ booking.created_at.strftime('%I:%M %p') }}</small>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <!-- View Details -->
+                                <button class="btn btn-outline-primary" 
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#viewBookingModal{{ booking.booking_id }}"
+                                        title="View Details">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                                
+                                <!-- Status Specific Actions -->
+                                {% if booking.booking_status == 'Pending' %}
+                                <a href="{{ url_for('chc.approve_booking', booking_id=booking.booking_id) }}" 
+                                   class="btn btn-outline-success" 
+                                   title="Approve"
+                                   onclick="return confirm('Approve this booking?')">
+                                    <i class="bi bi-check-circle"></i>
+                                </a>
+                                <a href="{{ url_for('chc.reject_booking', booking_id=booking.booking_id) }}" 
+                                   class="btn btn-outline-danger" 
+                                   title="Reject"
+                                   onclick="return confirm('Reject this booking?')">
+                                    <i class="bi bi-x-circle"></i>
+                                </a>
+                                {% elif booking.booking_status == 'Approved' %}
+                                <a href="{{ url_for('chc.handover_machine', booking_id=booking.booking_id) }}" 
+                                   class="btn btn-outline-info" 
+                                   title="Handover Machine">
+                                    <i class="bi bi-truck"></i>
+                                </a>
+                                {% elif booking.booking_status == 'Active' %}
+                                <a href="{{ url_for('chc.complete_booking', booking_id=booking.booking_id) }}" 
+                                   class="btn btn-outline-warning" 
+                                   title="Complete Booking">
+                                    <i class="bi bi-check-square"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <!-- View Booking Modal -->
+                    <div class="modal fade" id="viewBookingModal{{ booking.booking_id }}" tabindex="-1">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header bg-primary text-white">
+                                    <h5 class="modal-title">
+                                        <i class="bi bi-eye me-2"></i>
+                                        Booking Details #{{ booking.booking_id }}
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <h6>Booking Information</h6>
+                                            <table class="table table-sm">
+                                                <tr>
+                                                    <th>Booking ID:</th>
+                                                    <td>{{ booking.booking_id }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Status:</th>
+                                                    <td>
+                                                        <span class="booking-status status-{{ booking.booking_status|lower }}">
+                                                            {{ booking.booking_status }}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Booking Date:</th>
+                                                    <td>{{ booking.booking_date.strftime('%d %b %Y') }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Start Date:</th>
+                                                    <td>{{ booking.start_date.strftime('%d %b %Y') }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>End Date:</th>
+                                                    <td>{{ booking.end_date.strftime('%d %b %Y') }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Duration:</th>
+                                                    <td>
+                                                        {% set days_diff = (booking.end_date - booking.start_date).days %}
+                                                        {{ days_diff + 1 }} days
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <h6>Machine Information</h6>
+                                            <table class="table table-sm">
+                                                <tr>
+                                                    <th>Machine:</th>
+                                                    <td>{{ booking.machine.machine_name }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Code:</th>
+                                                    <td>{{ booking.machine.machine_code }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Type:</th>
+                                                    <td>{{ booking.machine.machine_type }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Status:</th>
+                                                    <td>
+                                                        <span class="machine-status status-{{ booking.machine.status|lower|replace(' ', '-') }}">
+                                                            {{ booking.machine.status }}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Total Hours:</th>
+                                                    <td>{{ "%.1f"|format(booking.machine.total_hours_used) }}</td>
+                                                </tr>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row mt-3">
+                                        <div class="col-md-12">
+                                            <h6>Farmer Details</h6>
+                                            <table class="table table-sm">
+                                                <tr>
+                                                    <th width="30%">Name:</th>
+                                                    <td>{{ booking.farmer_name or 'N/A' }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Contact:</th>
+                                                    <td>{{ booking.farmer_contact or 'N/A' }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Email:</th>
+                                                    <td>{{ booking.farmer_email or 'N/A' }}</td>
+                                                </tr>
+                                                {% if booking.created_at %}
+                                                <tr>
+                                                    <th>Request Time:</th>
+                                                    <td>{{ booking.created_at.strftime('%d %b %Y %I:%M %p') }}</td>
+                                                </tr>
+                                                {% endif %}
+                                            </table>
+                                        </div>
+                                    </div>
+                                    
+                                    {% if booking.booking_status == 'Completed' and booking.usages %}
+                                    <div class="row mt-3">
+                                        <div class="col-md-12">
+                                            <h6>Usage Record</h6>
+                                            <table class="table table-sm">
+                                                {% for usage in booking.usages %}
+                                                <tr>
+                                                    <th>Date:</th>
+                                                    <td>{{ usage.usage_date.strftime('%d %b %Y') }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Hours Used:</th>
+                                                    <td>{{ "%.1f"|format(usage.total_usage_hours) }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th>Crop Type:</th>
+                                                    <td>{{ usage.crop_type or 'N/A' }}</td>
+                                                </tr>
+                                                {% endfor %}
+                                            </table>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                    {% if booking.booking_status == 'Pending' %}
+                                    <div class="btn-group">
+                                        <a href="{{ url_for('chc.approve_booking', booking_id=booking.booking_id) }}" 
+                                           class="btn btn-success" 
+                                           onclick="return confirm('Approve this booking?')">
+                                            <i class="bi bi-check-circle me-1"></i>Approve
+                                        </a>
+                                        <a href="{{ url_for('chc.reject_booking', booking_id=booking.booking_id) }}" 
+                                           class="btn btn-danger" 
+                                           onclick="return confirm('Reject this booking?')">
+                                            <i class="bi bi-x-circle me-1"></i>Reject
+                                        </a>
+                                    </div>
+                                    {% elif booking.booking_status == 'Approved' %}
+                                    <a href="{{ url_for('chc.handover_machine', booking_id=booking.booking_id) }}" 
+                                       class="btn btn-info">
+                                        <i class="bi bi-truck me-1"></i>Handover Machine
+                                    </a>
+                                    {% elif booking.booking_status == 'Active' %}
+                                    <a href="{{ url_for('chc.complete_booking', booking_id=booking.booking_id) }}" 
+                                       class="btn btn-warning">
+                                        <i class="bi bi-check-square me-1"></i>Complete Booking
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <div class="card-footer">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <small class="text-muted">
+                    Showing {{ bookings|length }} bookings
+                </small>
+            </div>
+            <div>
+                <nav aria-label="Page navigation">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item disabled">
+                            <a class="page-link" href="#" tabindex="-1">Previous</a>
+                        </li>
+                        <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                        <li class="page-item"><a class="page-link" href="#">2</a></li>
+                        <li class="page-item"><a class="page-link" href="#">3</a></li>
+                        <li class="page-item">
+                            <a class="page-link" href="#">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Calendar View -->
+<div class="card shadow mt-4">
+    <div class="card-header bg-light">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-calendar-week me-2 text-success"></i>
+            Calendar View
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle me-2"></i>
+            Calendar view would show all bookings on a monthly calendar. This feature requires additional JavaScript libraries.
+        </div>
+        
+        <div class="row">
+            {% for day in range(1, 8) %}
+            <div class="col">
+                <div class="card border-0">
+                    <div class="card-header bg-light text-center">
+                        <small class="fw-bold">Day {{ day }}</small>
+                    </div>
+                    <div class="card-body p-2 min-h-100">
+                        {% for booking in bookings if booking.start_date.day <= day and booking.end_date.day >= day %}
+                        <div class="small p-1 mb-1 rounded" 
+                             style="background-color: 
+                                 {% if booking.booking_status == 'Active' %}#d4edda
+                                 {% elif booking.booking_status == 'Approved' %}#cce5ff
+                                 {% elif booking.booking_status == 'Pending' %}#fff3cd
+                                 {% else %}#f8f9fa{% endif %};
+                                 border-left: 3px solid 
+                                 {% if booking.booking_status == 'Active' %}#28a745
+                                 {% elif booking.booking_status == 'Approved' %}#007bff
+                                 {% elif booking.booking_status == 'Pending' %}#ffc107
+                                 {% else %}#6c757d{% endif %};">
+                            <small>{{ booking.machine.machine_name }}</small><br>
+                            <small class="text-muted">{{ booking.farmer_name|truncate(10) }}</small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- No Bookings Found -->
+<div class="text-center py-5">
+    <div class="mb-4">
+        <i class="bi bi-calendar-x text-muted icon-lg"></i>
+    </div>
+    <h3 class="text-muted mb-3">No Bookings Found</h3>
+    <p class="text-muted mb-4">
+        {% if status_filter != 'all' %}
+            No bookings found with status "{{ status_filter }}"
+        {% else %}
+            No bookings have been created yet.
+        {% endif %}
+    </p>
+    <a href="{{ url_for('chc.create_booking') }}" class="btn btn-success btn-lg">
+        <i class="bi bi-plus-circle me-1"></i>Create First Booking
+    </a>
+</div>
+{% endif %}
+
+{% block extra_js %}
+<script>
+    function filterByDate() {
+        const date = document.getElementById('dateFilter').value;
+        if (date) {
+            window.location.href = `?date=${date}`;
+        }
+    }
+    
+    // Auto-refresh pending bookings count every 30 seconds
+    function refreshPendingCount() {
+        // In production, make an AJAX call to get updated count
+        // This is a placeholder for demo purposes
+        console.log('Refreshing booking counts...');
+    }
+    
+    // Refresh every 30 seconds if on pending tab
+    {% if status_filter == 'Pending' or status_filter == 'all' %}
+    setInterval(refreshPendingCount, 30000);
+    {% endif %}
+    
+    // Quick status change
+    function quickApprove(bookingId) {
+        if (confirm('Approve this booking?')) {
+            window.location.href = `/chc/bookings/approve/${bookingId}`;
+        }
+    }
+    
+    function quickReject(bookingId) {
+        if (confirm('Reject this booking?')) {
+            window.location.href = `/chc/bookings/reject/${bookingId}`;
+        }
+    }
+</script>
+{% endblock %}
 {% endblock %}

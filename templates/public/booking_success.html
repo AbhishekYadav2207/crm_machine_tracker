@@ -1,20 +1,198 @@
 {% extends "base.html" %}
 
+{% block title %}Booking Submitted - AgriMach{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-    <div class="card text-center" style="max-width: 600px; margin: 4rem auto;">
-        <div class="card-body" style="padding: 3rem;">
-            <div style="color: var(--success-color); margin-bottom: 1rem;">
-                <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="text-center mb-5">
+            <div class="mb-4">
+                <i class="bi bi-check-circle text-success icon-xl"></i>
             </div>
-            <h2>Booking Request Sent!</h2>
-            <p class="text-muted mt-4">Your request ID is <strong>#{{ booking.booking_id }}</strong></p>
-            <p>We have sent a confirmation email to <strong>{{ booking.farmer_email }}</strong>.</p>
-            <p>Please wait for the CHC Admin to approve your request.</p>
-            
-            <div class="mt-4">
-                <a href="{{ url_for('public.index') }}" class="btn btn-primary">Back to Home</a>
+            <h1 class="display-5 fw-bold text-success mb-3">
+                Booking Request Submitted!
+            </h1>
+            <p class="lead text-muted mb-4">
+                Your booking request has been received and is pending approval from the CHC.
+            </p>
+        </div>
+        
+        <div class="card shadow mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-file-text me-2"></i>
+                    Booking Summary
+                </h5>
             </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-muted mb-2">Booking Details</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <th width="40%">Booking ID:</th>
+                                <td><strong>{{ booking.booking_id }}</strong></td>
+                            </tr>
+                            <tr>
+                                <th>Status:</th>
+                                <td>
+                                    <span class="booking-status status-pending">Pending</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Request Date:</th>
+                                <td>{{ booking.booking_date.strftime('%d %b %Y') }}</td>
+                            </tr>
+                            <tr>
+                                <th>From:</th>
+                                <td>{{ booking.start_date.strftime('%d %b %Y') }}</td>
+                            </tr>
+                            <tr>
+                                <th>To:</th>
+                                <td>{{ booking.end_date.strftime('%d %b %Y') }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <h6 class="text-muted mb-2">Machine Details</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <th width="40%">Machine:</th>
+                                <td>{{ machine.machine_name }}</td>
+                            </tr>
+                            <tr>
+                                <th>Code:</th>
+                                <td>{{ machine.machine_code }}</td>
+                            </tr>
+                            <tr>
+                                <th>Type:</th>
+                                <td>{{ machine.machine_type }}</td>
+                            </tr>
+                            <tr>
+                                <th>CHC:</th>
+                                <td>{{ chc.chc_name }}</td>
+                            </tr>
+                            <tr>
+                                <th>Location:</th>
+                                <td>{{ chc.location }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col-md-12">
+                        <h6 class="text-muted mb-2">Farmer Details</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <th width="20%">Name:</th>
+                                <td>{{ booking.farmer_name }}</td>
+                            </tr>
+                            <tr>
+                                <th>Contact:</th>
+                                <td>{{ booking.farmer_contact }}</td>
+                            </tr>
+                            <tr>
+                                <th>Email:</th>
+                                <td>{{ booking.farmer_email }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card shadow mb-4">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-envelope me-2 text-success"></i>
+                    What Happens Next?
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 text-center mb-3">
+                        <div class="step-number bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-2" 
+                             style="width: 50px; height: 50px; font-size: 20px; font-weight: bold;">
+                            1
+                        </div>
+                        <h6>Confirmation Email</h6>
+                        <p class="small text-muted">
+                            You will receive a confirmation email with your booking details.
+                        </p>
+                    </div>
+                    
+                    <div class="col-md-4 text-center mb-3">
+                        <div class="step-number bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-2" 
+                             style="width: 50px; height: 50px; font-size: 20px; font-weight: bold;">
+                            2
+                        </div>
+                        <h6>CHC Review</h6>
+                        <p class="small text-muted">
+                            The CHC admin will review your request and approve or reject it.
+                        </p>
+                    </div>
+                    
+                    <div class="col-md-4 text-center mb-3">
+                        <div class="step-number bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-2" 
+                             style="width: 50px; height: 50px; font-size: 20px; font-weight: bold;">
+                            3
+                        </div>
+                        <h6>Status Update</h6>
+                        <p class="small text-muted">
+                            You will receive another email when your booking is approved/rejected.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card shadow">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-telephone me-2 text-success"></i>
+                    Need Help?
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Contact the CHC:</h6>
+                        <p class="mb-1">
+                            <i class="bi bi-person me-2"></i>
+                            <strong>{{ chc.admin_name }}</strong>
+                        </p>
+                        <p class="mb-1">
+                            <i class="bi bi-telephone me-2"></i>
+                            {{ chc.contact_number }}
+                        </p>
+                        <p class="mb-0">
+                            <i class="bi bi-geo-alt me-2"></i>
+                            {{ chc.location }}
+                        </p>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <h6>Booking Reference:</h6>
+                        <div class="alert alert-info">
+                            <p class="mb-0">
+                                <strong>Booking ID:</strong> {{ booking.booking_id }}<br>
+                                <strong>Keep this for reference</strong> when contacting the CHC.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="text-center mt-5">
+            <a href="{{ url_for('public.index') }}" class="btn btn-success btn-lg me-3">
+                <i class="bi bi-house me-1"></i>Return to Home
+            </a>
+            <a href="{{ url_for('public.chc_list') }}" class="btn btn-outline-primary btn-lg">
+                <i class="bi bi-search me-1"></i>Browse More Machinery
+            </a>
         </div>
     </div>
 </div>

@@ -1,67 +1,168 @@
 {% extends "base.html" %}
 
-{% block content %}
-<div class="container mt-4">
-    <div class="mb-4">
-        <a href="{{ url_for('public.chc_list') }}" class="btn btn-secondary btn-sm">&larr; Back to Listings</a>
-    </div>
+{% block title %}Machines at {{ chc.chc_name }} - AgriMach{% endblock %}
 
-    <div class="card mb-4">
-        <div class="card-body">
-            <h1>{{ chc.chc_name }}</h1>
-            <p class="text-muted">{{ chc.location }} - {{ chc.pincode }}</p>
-            <div class="mt-4" style="display: flex; gap: 2rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
-                <div>
-                    <strong>Admin Name</strong><br>
-                    {{ chc.admin_name }}
-                </div>
-                <div>
-                    <strong>Contact</strong><br>
-                    {{ chc.contact_number }}
-                </div>
-                <div>
-                    <strong>Email</strong><br>
-                    {{ chc.email }}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item">
+                    <a href="{{ url_for('public.index') }}">Home</a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a href="{{ url_for('public.chc_list') }}">CHCs</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">
+                    {{ chc.chc_name }}
+                </li>
+            </ol>
+        </nav>
+        <h1 class="mb-0">
+            <i class="bi bi-cpu me-2 text-success"></i>
+            Available Machinery
+        </h1>
+        <p class="text-muted mb-0">{{ chc.chc_name }}, {{ chc.location }}</p>
+    </div>
+    <a href="{{ url_for('public.chc_list') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Back to CHCs
+    </a>
+</div>
+
+<!-- CHC Info Card -->
+<div class="card shadow mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-8">
+                <h4 class="card-title">{{ chc.chc_name }}</h4>
+                <p class="card-text">
+                    <i class="bi bi-geo-alt me-1"></i>
+                    {{ chc.location }}, {{ chc.district }}, {{ chc.state }} - {{ chc.pincode }}
+                </p>
+                <p class="card-text">
+                    <i class="bi bi-person me-1"></i>
+                    <strong>Admin:</strong> {{ chc.admin_name }}
+                </p>
+                <p class="card-text">
+                    <i class="bi bi-telephone me-1"></i>
+                    <strong>Contact:</strong> {{ chc.contact_number }}
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <div class="bg-success text-white rounded p-3 d-inline-block">
+                    <h3 class="mb-0">{{ machines|length }}</h3>
+                    <p class="mb-0">Machines Available</p>
                 </div>
             </div>
         </div>
     </div>
+</div>
 
-    <h2 class="mb-4">Machine Availability</h2>
-    
-    {% if machines %}
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Machine Name</th>
-                        <th>Type</th>
-                        <th>Current Status</th>
-                        <th>Last Used</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for machine in machines %}
-                        <tr>
-                            <td>{{ machine.machine_name }} <span class="text-muted" style="font-size: 0.8em;">({{ machine.machine_code }})</span></td>
-                            <td>{{ machine.machine_type }}</td>
-                            <td>
-                                <span class="badge {% if machine.status == 'Idle' %}badge-idle{% elif machine.status == 'In Use' %}badge-use{% else %}badge-maint{% endif %}">
-                                    {{ machine.status }}
-                                </span>
-                            </td>
-                            <td>{{ machine.last_used_date or 'Never' }}</td>
-                            <td>
-                                <a href="{{ url_for('public.book_machine', machine_id=machine.machine_id) }}" class="btn btn-sm btn-primary">Book Now</a>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+{% if machines %}
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        {% for machine in machines %}
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-truck me-2"></i>
+                        {{ machine.machine_name }}
+                    </h5>
+                    <span class="machine-status status-{{ machine.status|lower|replace(' ', '-') }}">
+                        {{ machine.status }}
+                    </span>
+                </div>
+                
+                <div class="card-body">
+                    <div class="mb-3">
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr>
+                                <th width="40%">Code:</th>
+                                <td>{{ machine.machine_code }}</td>
+                            </tr>
+                            <tr>
+                                <th>Type:</th>
+                                <td>{{ machine.machine_type }}</td>
+                            </tr>
+                            <tr>
+                                <th>Year:</th>
+                                <td>{{ machine.purchase_year }}</td>
+                            </tr>
+                            <tr>
+                                <th>Total Hours:</th>
+                                <td>{{ "%.1f"|format(machine.total_hours_used) }} hrs</td>
+                            </tr>
+                            <tr>
+                                <th>Last Used:</th>
+                                <td>
+                                    {% if machine.last_used_date %}
+                                        {{ machine.last_used_date.strftime('%d %b %Y') }}
+                                    {% else %}
+                                        Never
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                    
+                    <div class="alert alert-light small">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Available for booking. Select dates to proceed.
+                    </div>
+                </div>
+                
+                <div class="card-footer bg-transparent">
+                    {% if machine.status == 'Idle' %}
+                        <a href="{{ url_for('public.book_machine', machine_id=machine.machine_id) }}" 
+                           class="btn btn-primary w-100">
+                            <i class="bi bi-calendar-plus me-1"></i>Book This Machine
+                        </a>
+                    {% else %}
+                        <button class="btn btn-secondary w-100" disabled>
+                            <i class="bi bi-clock-history me-1"></i>Currently {{ machine.status }}
+                        </button>
+                        <small class="text-muted d-block mt-1 text-center">
+                            Check back later or contact CHC for availability
+                        </small>
+                    {% endif %}
+                </div>
+            </div>
         </div>
-    {% else %}
-        <p>No machines listed for this CHC yet.</p>
-    {% endif %}
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="text-center py-5">
+        <div class="mb-4">
+            <i class="bi bi-cpu text-muted icon-lg"></i>
+        </div>
+        <h3 class="text-muted mb-3">No Machines Available</h3>
+        <p class="text-muted mb-4">
+            Currently, there are no machines available at this CHC.
+            Please check back later or try another CHC.
+        </p>
+        <a href="{{ url_for('public.chc_list') }}" class="btn btn-primary">
+            <i class="bi bi-search me-1"></i>Find Another CHC
+        </a>
+    </div>
+{% endif %}
+
+<!-- Booking Instructions -->
+<div class="card shadow mt-4">
+    <div class="card-header bg-light">
+        <h5 class="mb-0">
+            <i class="bi bi-question-circle me-2 text-success"></i>
+            How to Book Machinery
+        </h5>
+    </div>
+    <div class="card-body">
+        <ol class="mb-0">
+            <li class="mb-2">Select a machine that shows "Idle" status</li>
+            <li class="mb-2">Click "Book This Machine" button</li>
+            <li class="mb-2">Fill in your details and preferred dates</li>
+            <li class="mb-2">Submit the booking request</li>
+            <li class="mb-2">Wait for CHC approval (you'll receive an email)</li>
+            <li>Collect the machinery from CHC on approved dates</li>
+        </ol>
+    </div>
 </div>
 {% endblock %}

@@ -1,0 +1,24 @@
+<div class="card border-0 bg-{{ color }} text-white">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h6 class="card-subtitle mb-2">{{ title }}</h6>
+                <h2 class="card-title mb-0">{{ value }}</h2>
+                <p class="card-text small opacity-75">{{ subtitle }}</p>
+            </div>
+            <div class="stat-card-icon bg-white text-{{ color }}">
+                <i class="bi {{ icon }}"></i>
+            </div>
+        </div>
+        
+        {% if change_percent is defined %}
+        <div class="mt-2">
+            <small>
+                <i class="bi bi-arrow-{{ 'up' if change_percent >= 0 else 'down' }} me-1"></i>
+                {{ "%.1f"|format(change_percent|abs) }}% {{ 'increase' if change_percent >= 0 else 'decrease' }}
+                from last {{ period }}
+            </small>
+        </div>
+        {% endif %}
+    </div>
+</div>

@@ -1,46 +1,239 @@
 {% extends "base.html" %}
 
+{% block title %}Agricultural Machinery Management System{% endblock %}
+
 {% block content %}
-<div class="hero">
+<!-- Hero Section -->
+<div class="hero-section bg-success text-white py-5 mb-5 rounded-3">
     <div class="container">
-        <h1>Find CRM Machines Near You</h1>
-        <p>Maximize crop residue management efficiency. Locate Custom Hiring Centres (CHCs) and check real-time machine availability in your district.</p>
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-4">
+                    <i class="bi bi-tractor me-3"></i>
+                    Agricultural Machinery for Every Farmer
+                </h1>
+                <p class="lead mb-4">
+                    Book government-subsidized agricultural machinery easily through our online portal. 
+                    Find available equipment near you and boost your farming productivity.
+                </p>
+                <div class="d-grid gap-2 d-md-flex">
+                    <a href="{{ url_for('public.chc_list') }}" class="btn btn-light btn-lg px-4">
+                        <i class="bi bi-search me-2"></i>Find Machinery
+                    </a>
+                    <a href="#how-it-works" class="btn btn-outline-light btn-lg px-4">
+                        <i class="bi bi-info-circle me-2"></i>Learn More
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6 text-center">
+                <img src="https://cdn.pixabay.com/photo/2017/06/20/22/14/machine-2425206_1280.png" 
+                     alt="Agricultural Machinery" class="img-fluid img-hero">
+            </div>
+        </div>
     </div>
 </div>
 
-<div class="container">
-    <div class="search-box">
-        <form action="{{ url_for('public.chc_list') }}" method="get" class="form-group" style="margin-bottom: 0;">
-            <label for="q" class="form-label">Search by District, Block, Village, or Pincode</label>
-            <div style="display: flex; gap: 1rem;">
-                <input type="text" name="q" id="q" class="form-control" placeholder="e.g. Karnal, 132001, Nilokheri..." required>
-                <button type="submit" class="btn btn-primary">Search</button>
-            </div>
-        </form>
+<!-- Search Section -->
+<div class="container mb-5">
+    <div class="card shadow border-0">
+        <div class="card-body p-4">
+            <h3 class="card-title mb-4">
+                <i class="bi bi-geo-alt me-2 text-success"></i>
+                Find Machinery Near You
+            </h3>
+            <form action="{{ url_for('public.chc_list') }}" method="GET">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <input type="text" class="form-control form-control-lg" 
+                               name="q" placeholder="Search by location, pincode, or CHC name...">
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-search me-2"></i>Search
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
     </div>
+</div>
 
-    <div class="mt-4 text-center">
-        <h2 style="margin-bottom: 2rem; margin-top: 4rem;">Why Use This Portal?</h2>
-        <div class="grid grid-cols-3">
-            <div class="card p-4">
-                <div class="card-body">
-                    <h3>Real-time Availability</h3>
-                    <p class="mt-4 text-muted">Check if machines are idle or in use before visiting the centre.</p>
-                </div>
-            </div>
-            <div class="card p-4">
-                <div class="card-body">
-                    <h3>Transparent Pricing</h3>
-                    <p class="mt-4 text-muted">Government regulated hiring centres ensure fair access for all farmers.</p>
-                </div>
-            </div>
-            <div class="card p-4">
-                <div class="card-body">
-                    <h3>Direct Contact</h3>
-                    <p class="mt-4 text-muted">Get phone numbers and location details of CHC admins directly.</p>
+<!-- How It Works Section -->
+<div id="how-it-works" class="container mb-5">
+    <h2 class="text-center mb-5">
+        <i class="bi bi-lightbulb me-2 text-warning"></i>
+        How It Works
+    </h2>
+    
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm text-center">
+                <div class="card-body p-4">
+                    <div class="step-number bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
+                         style="width: 60px; height: 60px; font-size: 24px; font-weight: bold;">
+                        1
+                    </div>
+                    <h4 class="card-title">Search</h4>
+                    <p class="card-text">
+                        Find Common Hiring Centers (CHCs) near your location with available machinery.
+                    </p>
                 </div>
             </div>
         </div>
+        
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm text-center">
+                <div class="card-body p-4">
+                    <div class="step-number bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
+                         style="width: 60px; height: 60px; font-size: 24px; font-weight: bold;">
+                        2
+                    </div>
+                    <h4 class="card-title">Book</h4>
+                    <p class="card-text">
+                        Select your preferred dates and submit a booking request online.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm text-center">
+                <div class="card-body p-4">
+                    <div class="step-number bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
+                         style="width: 60px; height: 60px; font-size: 24px; font-weight: bold;">
+                        3
+                    </div>
+                    <h4 class="card-title">Use</h4>
+                    <p class="card-text">
+                        Collect the machinery from CHC after approval and boost your farming productivity.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Benefits Section -->
+<div class="bg-light py-5 mb-5">
+    <div class="container">
+        <h2 class="text-center mb-5">
+            <i class="bi bi-award me-2 text-success"></i>
+            Benefits for Farmers
+        </h2>
+        
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="d-flex">
+                    <div class="flex-shrink-0">
+                        <i class="bi bi-currency-rupee text-success fs-3 me-3"></i>
+                    </div>
+                    <div>
+                        <h5>Cost-Effective</h5>
+                        <p class="text-muted">
+                            Access government-subsidized machinery at affordable rates.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="d-flex">
+                    <div class="flex-shrink-0">
+                        <i class="bi bi-clock text-success fs-3 me-3"></i>
+                    </div>
+                    <div>
+                        <h5>Time-Saving</h5>
+                        <p class="text-muted">
+                            Book online and avoid long queues at CHC offices.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="d-flex">
+                    <div class="flex-shrink-0">
+                        <i class="bi bi-geo-alt text-success fs-3 me-3"></i>
+                    </div>
+                    <div>
+                        <h5>Local Availability</h5>
+                        <p class="text-muted">
+                            Find machinery available in your local area or nearby villages.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="d-flex">
+                    <div class="flex-shrink-0">
+                        <i class="bi bi-shield-check text-success fs-3 me-3"></i>
+                    </div>
+                    <div>
+                        <h5>Reliable Equipment</h5>
+                        <p class="text-muted">
+                            Well-maintained machinery with proper service records.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats -->
+<div class="container mb-5">
+    <div class="row g-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="card text-center border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="bi bi-building text-success fs-1 mb-3"></i>
+                    <h3 class="text-success">500+</h3>
+                    <p class="text-muted mb-0">CHCs Across India</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 col-sm-6">
+            <div class="card text-center border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="bi bi-cpu text-success fs-1 mb-3"></i>
+                    <h3 class="text-success">10,000+</h3>
+                    <p class="text-muted mb-0">Machines Available</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 col-sm-6">
+            <div class="card text-center border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="bi bi-people text-success fs-1 mb-3"></i>
+                    <h3 class="text-success">50,000+</h3>
+                    <p class="text-muted mb-0">Farmers Served</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 col-sm-6">
+            <div class="card text-center border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="bi bi-clock-history text-success fs-1 mb-3"></i>
+                    <h3 class="text-success">500K+</h3>
+                    <p class="text-muted mb-0">Hours of Usage</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CTA Section -->
+<div class="bg-success text-white py-5 rounded-3">
+    <div class="container text-center">
+        <h2 class="mb-4">Ready to Boost Your Farming Productivity?</h2>
+        <p class="lead mb-4">Find and book agricultural machinery in just a few clicks.</p>
+        <a href="{{ url_for('public.chc_list') }}" class="btn btn-light btn-lg px-5">
+            <i class="bi bi-search me-2"></i>Browse Available Machinery
+        </a>
     </div>
 </div>
 {% endblock %}

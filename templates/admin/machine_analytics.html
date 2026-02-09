@@ -1,123 +1,405 @@
 {% extends "base.html" %}
 
+{% block title %}Machine Analytics - AgriMach{% endblock %}
+
 {% block content %}
-<div class="row mb-4">
-    <div class="col-md-12">
-        <h2 class="mb-3">Machine Analytics</h2>
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
-              <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Dashboard</a></li>
-              <li class="breadcrumb-item active" aria-current="page">Machine Insights</li>
-            </ol>
-        </nav>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h2 mb-1">
+            <i class="bi bi-cpu me-2 text-success"></i>
+            Machine Analytics
+        </h1>
+        <p class="text-muted mb-0">Detailed analysis of machinery utilization and maintenance</p>
     </div>
-</div>
-
-<div class="row mb-4">
-    <div class="col-md-6">
-        <div class="card shadow h-100">
-            <div class="card-header bg-warning text-dark">
-                <i class="fas fa-tractor"></i> Machine Type Distribution
-            </div>
-            <div class="card-body">
-                <canvas id="typeChart"></canvas>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card shadow h-100">
-            <div class="card-header bg-success text-white">
-                <i class="fas fa-check-circle"></i> Operational Status
-            </div>
-            <div class="card-body">
-                <canvas id="statusChart"></canvas>
-            </div>
+    <div>
+        <div class="btn-group">
+            <a href="#top-machines" class="btn btn-outline-success">Top Machines</a>
+            <a href="#maintenance" class="btn btn-outline-warning">Maintenance</a>
+            <a href="#underutilized" class="btn btn-outline-info">Underutilized</a>
         </div>
     </div>
 </div>
 
-<div class="row">
-    <div class="col-md-8">
-        <div class="card shadow mb-4">
-            <div class="card-header bg-primary text-white">
-                <i class="fas fa-trophy"></i> Top 10 Most Utilized Machines
+<!-- Machine Type Analysis -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-light">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-pie-chart me-2 text-success"></i>
+            Machine Type Analysis
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="chart-container">
+                    <canvas id="typeDistributionChart"></canvas>
+                </div>
             </div>
-            <div class="card-body">
-                <table class="table table-sm">
-                    <thead>
-                        <tr>
-                            <th>Machine Name</th>
-                            <th>Code</th>
-                            <th>District</th>
-                            <th>Total Hours</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for m in top_machines %}
-                        <tr>
-                            <td>{{ m.machine_name }}</td>
-                            <td><span class="badge bg-secondary">{{ m.machine_code }}</span></td>
-                            <td>{{ m.chc.district }}</td>
-                            <td class="text-success fw-bold">{{ m.total_hours_used }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+            <div class="col-lg-6">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Count</th>
+                                <th>%</th>
+                                <th>Total Hours</th>
+                                <th>Avg Hours</th>
+                                <th>Efficiency</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for type in type_dist %}
+                            <tr>
+                                <td><strong>{{ type[0] }}</strong></td>
+                                <td>{{ type[1] }}</td>
+                                <td>
+                                    {% set percentage = (type[1] / total_machines) * 100 %}
+                                    {{ "%.1f"|format(percentage) }}%
+                                </td>
+                                <td>{{ "%.1f"|format(type[2]) }}</td>
+                                <td>{{ "%.1f"|format(type[3]) }}</td>
+                                <td>
+                                    <div class="progress progress-sm">
+                                        {% set efficiency = (type[3] / 500) * 100 %}
+                                        <div class="progress-bar bg-success" 
+                                             style="width: {{ [efficiency, 100]|min|int }}%">
+                                        </div>
+                                    </div>
+                                    <small>{{ [efficiency, 100]|min|int }}%</small>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card shadow mb-4">
-            <div class="card-header bg-danger text-white">
-                <i class="fas fa-wrench"></i> Maintenance Required
+</div>
+
+<!-- Status Distribution -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-light">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-activity me-2 text-success"></i>
+            Machine Status Distribution
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="chart-container">
+                    <canvas id="statusChart"></canvas>
+                </div>
             </div>
-            <div class="card-body">
-                {% if maintenance_machines %}
-                <ul class="list-group">
-                    {% for m in maintenance_machines %}
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        {{ m.machine_name }}
-                        <span class="badge bg-danger rounded-pill">{{ m.chc.district }}</span>
-                    </li>
+            <div class="col-lg-4">
+                <div class="list-group">
+                    {% for status in status_distribution %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="machine-status status-{{ status[0]|lower|replace(' ', '-') }} me-2">
+                                {{ status[0] }}
+                            </span>
+                        </div>
+                        <span class="badge bg-primary rounded-pill">{{ status[1] }}</span>
+                    </div>
                     {% endfor %}
-                </ul>
-                {% else %}
-                <p class="text-muted">No machines currently in maintenance.</p>
-                {% endif %}
+                </div>
             </div>
         </div>
     </div>
 </div>
 
+<!-- Top Machines -->
+<div id="top-machines" class="card shadow mb-4">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-trophy me-2 text-success"></i>
+            Top 10 Utilized Machines
+        </h5>
+        <span class="badge bg-success">Highest Hours</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Rank</th>
+                        <th>Machine</th>
+                        <th>Code</th>
+                        <th>Type</th>
+                        <th>CHC</th>
+                        <th>Total Hours</th>
+                        <th>Status</th>
+                        <th>Efficiency</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for machine in top_machines %}
+                    <tr>
+                        <td>
+                            <span class="badge bg-{{ loop.index }} 
+                                {% if loop.index <= 3 %}bg-warning text-dark{% else %}bg-light text-dark{% endif %}">
+                                {{ loop.index }}
+                            </span>
+                        </td>
+                        <td>
+                            <strong>{{ machine.machine_name }}</strong>
+                        </td>
+                        <td>{{ machine.machine_code }}</td>
+                        <td>{{ machine.machine_type }}</td>
+                        <td>{{ machine.chc.chc_name }}</td>
+                        <td>
+                            <strong class="text-success">
+                                {{ "%.1f"|format(machine.total_hours_used) }}
+                            </strong>
+                        </td>
+                        <td>
+                            <span class="machine-status status-{{ machine.status|lower|replace(' ', '-') }}">
+                                {{ machine.status }}
+                            </span>
+                        </td>
+                        <td>
+                            {% set efficiency = (machine.total_hours_used / machine.avg_monthly_usage * 100) if machine.avg_monthly_usage > 0 else 0 %}
+                            <div class="progress" style="height: 15px; width: 100px;">
+                                <div class="progress-bar bg-success" 
+                                     style="width: {{ efficiency|int }}%">
+                                </div>
+                            </div>
+                            <small>{{ efficiency|int }}%</small>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Maintenance Machines -->
+<div id="maintenance" class="card shadow mb-4">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-tools me-2 text-warning"></i>
+            Machines Under Maintenance
+        </h5>
+        <span class="badge bg-warning">{{ maintenance_machines|length }}</span>
+    </div>
+    <div class="card-body">
+        {% if maintenance_machines %}
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            {% for machine in maintenance_machines %}
+            <div class="col">
+                <div class="card h-100 border-warning">
+                    <div class="card-header bg-warning text-dark">
+                        <h6 class="card-title mb-0">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            {{ machine.machine_name }}
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-sm mb-0">
+                            <tr>
+                                <th>Code:</th>
+                                <td>{{ machine.machine_code }}</td>
+                            </tr>
+                            <tr>
+                                <th>Type:</th>
+                                <td>{{ machine.machine_type }}</td>
+                            </tr>
+                            <tr>
+                                <th>CHC:</th>
+                                <td>{{ machine.chc.chc_name }}</td>
+                            </tr>
+                            <tr>
+                                <th>Total Hours:</th>
+                                <td>{{ "%.1f"|format(machine.total_hours_used) }}</td>
+                            </tr>
+                            <tr>
+                                <th>Last Serviced:</th>
+                                <td>
+                                    {% if machine.last_serviced_date %}
+                                        {{ machine.last_serviced_date.strftime('%d %b %Y') }}
+                                    {% else %}
+                                        Never
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Location:</th>
+                                <td>{{ machine.chc.location }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="card-footer">
+                        <a href="tel:{{ machine.chc.contact_number }}" 
+                           class="btn btn-sm btn-warning w-100">
+                            <i class="bi bi-telephone me-1"></i>
+                            Contact CHC
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <i class="bi bi-check-circle text-success icon-md"></i>
+            <h5 class="mt-3 text-success">No Machines Under Maintenance</h5>
+            <p class="text-muted">All machines are operational and ready for use.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Underutilized Machines -->
+<div id="underutilized" class="card shadow">
+    <div class="card-header bg-light">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-speedometer me-2 text-info"></i>
+            Underutilized Machines
+            <small class="text-muted">(Less than 10 hours total usage)</small>
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if underutilized_machines %}
+        <div class="table-responsive">
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>Machine</th>
+                        <th>Code</th>
+                        <th>Type</th>
+                        <th>CHC</th>
+                        <th>Total Hours</th>
+                        <th>Last Used</th>
+                        <th>Purchase Year</th>
+                        <th>Recommendation</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for machine in underutilized_machines %}
+                    <tr>
+                        <td>{{ machine.machine_name }}</td>
+                        <td>{{ machine.machine_code }}</td>
+                        <td>{{ machine.machine_type }}</td>
+                        <td>{{ machine.chc.chc_name }}</td>
+                        <td class="text-danger">
+                            <strong>{{ "%.1f"|format(machine.total_hours_used) }}</strong>
+                        </td>
+                        <td>
+                            {% if machine.last_used_date %}
+                                {{ machine.last_used_date.strftime('%d %b %Y') }}
+                            {% else %}
+                                <span class="text-danger">Never</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ machine.purchase_year }}</td>
+                        <td>
+                            <span class="badge bg-{{ 'danger' if machine.purchase_year < (now().year - 2) else 'warning' }}">
+                                {{ 'Relocate' if machine.purchase_year < (now().year - 2) else 'Promote' }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <i class="bi bi-emoji-smile text-success icon-md"></i>
+            <h5 class="mt-3 text-success">No Underutilized Machines</h5>
+            <p class="text-muted">All machines have adequate utilization.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% block extra_js %}
 <script>
-    // Machine Type Pie Chart
-    const typeLabels = JSON.parse('{{ type_labels | safe }}');
-    const typeCounts = JSON.parse('{{ type_counts | safe }}');
-    
-    new Chart(document.getElementById('typeChart'), {
-        type: 'pie',
-        data: {
-            labels: typeLabels,
-            datasets: [{
-                data: typeCounts,
-                backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
-            }]
-        }
-    });
-
-    // Status Doughnut Chart
-    const statusLabels = JSON.parse('{{ status_labels | safe }}');
-    const statusCounts = JSON.parse('{{ status_counts | safe }}');
-
-    new Chart(document.getElementById('statusChart'), {
-        type: 'doughnut',
-        data: {
-            labels: statusLabels,
-            datasets: [{
-                data: statusCounts,
-                backgroundColor: ['#28a745', '#ffc107', '#dc3545']
-            }]
-        }
+    document.addEventListener('DOMContentLoaded', function() {
+        // Type Distribution Chart
+        const typeLabels = {{ type_labels|safe }};
+        const typeCounts = {{ type_counts|safe }};
+        const typeHours = {{ type_hours|safe }};
+        
+        const typeCtx = document.getElementById('typeDistributionChart').getContext('2d');
+        const typeChart = new Chart(typeCtx, {
+            type: 'doughnut',
+            data: {
+                labels: typeLabels,
+                datasets: [{
+                    data: typeCounts,
+                    backgroundColor: [
+                        '#2e7d32', '#4caf50', '#81c784', '#a5d6a7',
+                        '#c8e6c9', '#e8f5e9', '#1b5e20', '#388e3c'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+        
+        // Status Chart
+        const statusLabels = {{ status_labels|safe }};
+        const statusCounts = {{ status_counts|safe }};
+        
+        const statusCtx = document.getElementById('statusChart').getContext('2d');
+        const statusChart = new Chart(statusCtx, {
+            type: 'pie',
+            data: {
+                labels: statusLabels,
+                datasets: [{
+                    data: statusCounts,
+                    backgroundColor: [
+                        '#e3f2fd',  // Idle
+                        '#e8f5e9',  // In Use
+                        '#ffebee'   // Maintenance
+                    ],
+                    borderColor: [
+                        '#1565c0',
+                        '#2e7d32',
+                        '#c62828'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right'
+                    }
+                }
+            }
+        });
+        
+        // Scroll to sections
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                if (targetId !== '#') {
+                    const targetElement = document.querySelector(targetId);
+                    if (targetElement) {
+                        targetElement.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                    }
+                }
+            });
+        });
     });
 </script>
+{% endblock %}
 {% endblock %}
